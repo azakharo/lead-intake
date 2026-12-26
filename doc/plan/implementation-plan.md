@@ -20,7 +20,7 @@
 - [x] Alembic: init, autogenerate первая миграция
 - [x] Timestamps UTC (`created_at`, `updated_at`)
 
-**Проверка:** `alembic upgrade head` на dev-Postgres; `\d leads` показывает constraints (unique, indexes). — **Выполнено 26.12.2026:** `uv run alembic upgrade head` создал таблицу `leads`; `\d leads` показывает `ix_leads_email` UNIQUE и `ix_leads_company_domain`; `downgrade base` + повторный `upgrade head` и `alembic check` — без расхождений; `uv run pytest -q` — 1 passed. Для проверки контейнер `postgres` пересоздан на `postgres:16-alpine`.
+**Проверка:** `uv run --env-file ../.env alembic upgrade head` на dev-Postgres; `\d leads` показывает constraints (unique, indexes). — **Выполнено 26.12.2026:** `uv run --env-file ../.env alembic upgrade head` создал таблицу `leads`; `\d leads` показывает `ix_leads_email` UNIQUE и `ix_leads_company_domain`; `downgrade base` + повторный `upgrade head` и `alembic check` — без расхождений; `uv run --env-file ../.env pytest -q` — 1 passed. Для проверки контейнер `postgres` пересоздан на `postgres:16-alpine`. `.env` загружается launcher'ом (`uv --env-file`), приложение читает только переменные окружения.
 
 ## Этап 2. FastAPI: эндпоинты
 
