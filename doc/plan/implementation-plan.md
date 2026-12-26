@@ -6,12 +6,12 @@
 
 ## Этап 0. Каркас репозитория
 
-- [ ] Инициализировать структуру из PRD §5: `backend/`, `bot/`, `n8n/workflows/`
-- [ ] `.env.example` со всеми переменными из PRD §6 (+ порт FastAPI, например `BACKEND_PORT`)
-- [ ] `docker-compose.dev.yml`: только `postgres` и `n8n` (ADR-0009); healthcheck Postgres, volume для n8n, `N8N_ENCRYPTION_KEY` из `.env`
-- [ ] `backend/`: `uv init`, `pyproject.toml`, структура `app/api|core|db`
+- [x] Инициализировать структуру из PRD §5: `backend/`, `bot/`, `n8n/workflows/`
+- [x] `.env.example` со всеми переменными из PRD §6 (+ порт FastAPI, например `BACKEND_PORT`)
+- [x] `docker-compose.dev.yml`: только `postgres` и `n8n` (ADR-0009); healthcheck Postgres, volume для n8n, `N8N_ENCRYPTION_KEY` из `.env`
+- [x] `backend/`: `uv init`, `pyproject.toml`, структура `app/api|core|db`
 
-**Проверка:** `docker compose -f docker-compose.dev.yml up -d` поднимает Postgres и n8n; `uv run pytest` проходит (пустой сьют).
+**Проверка:** `docker compose -f docker-compose.dev.yml up -d` поднимает Postgres и n8n; `uv run pytest` проходит (пустой сьют). — **Выполнено 26.12.2026:** контейнеры `lead_intake-postgres-1` (healthy) и `lead_intake-n8n-1` подняты на локальных образах (`postgres:16-alpine`, `n8nio/n8n:latest`, запуск через `--pull never`), `/healthz` отвечает `{"status":"ok"}`; `uv run pytest` — 1 passed. Дополнительно добавлены `.gitignore` и локальный `.env` (в Git не попадает).
 
 ## Этап 1. Модель данных и миграции (backend)
 
