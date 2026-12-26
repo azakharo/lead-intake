@@ -1,0 +1,110 @@
+# План реализации: B2B Lead Intake & Onboarding Automation
+
+Основа: `doc/spec/PRD.md`, ADR-0001…0010. Репозиторий пуст (только `doc/`). Порядок этапов подчинён зависимостям: сначала БД и API (source of truth), затем бот и workflows, в конце — production-топология.
+
+---
+
+## Этап 0. Каркас репозитория
+
+- [ ] Инициализировать структуру из PRD §5: `backend/`, `bot/`, `n8n/workflows/`
+- [ ] `.env.example` со всеми переменными из PRD §6 (+ порт FastAPI, например `BACKEND_PORT`)
+- [ ] `docker-compose.dev.yml`: только `postgres` и `n8n` (ADR-0009); healthcheck Postgres, volume для n8n, `N8N_ENCRYPTION_KEY` из `.env`
+- [ ] `backend/`: `uv init`, `pyproject.toml`, структура `app/api|core|db`
+
+**Проверка:** `docker compose -f docker-compose.dev.yml up -d` поднимает Postgres и n8n; `uv run pytest` проходит (пустой сьют).
+
+## Этап 1. Модель данных и миграции (backend)
+
+- [ ] SQLAlchemy-модель `leads` — все поля из PRD §4, включая `manager_message_id` (ADR-0007), `enrichment_data` JSONB, enum статусов: `new`, `rejected_auto`, `pending_approval`, `approved`, `rejected`
+- [ ] Unique + index на `email` (ADR-0004), index на `company_domain`
+- [ ] Alembic: init, autogenerate первая миграция
+- [ ] Timestamps UTC (`created_at`, `updated_at`)
+
+**Проверка:** `alembic upgrade head` на dev-Postgres; `\d leads` показывает constraints (unique, indexes).
+
+## Этап 2. FastAPI: эндпоинты
+
+- [ ] `GET /health` — пинг БД, без авторизации (для Docker healthcheck)
+- [ ] `POST /api/v1/leads` — Pydantic-схема входа; идемпотентность: существующий `email`/`domain` → HTTP 200 + флаг дубликата (ADR-0004); статус `new` или `rejected_auto`
+- [ ] `PATCH /api/v1/leads/{id}` — сохранение `enrichment_data`, `ai_score`, `ai_summary`, `draft_proposal`; статус → `pending_approval`
+- [ ] `POST /api/v1/leads/{id}/decision` — `approve`/`reject`; генерация API-ключа для onboarding при approve; HTTP 409 на повторный decision по терминальному статусу (ADR-0007)
+- [ ] `GET /api/v1/leads/{id}` — полная карточка
+- [ ] Middleware `X-API-Key` на всё, кроме `/health` (ADR-0010)
+- [ ] Тесты pytest: позитив/негатив на каждый эндпоинт, дубликат, конфликт decision, авторизация
+
+**Проверка:** `uv run pytest` зелёный; ручные запросы через httpie (`http`).
+
+## Этап 3. Telegram-бот (aiogram v3)
+
+- [ ] `bot/`: aiogram v3, long polling (ADR-0002)
+- [ ] FSM-диалог: Имя → Рабочий Email → Компания → Описание; валидация на каждом шаге, повтор при ошибке ввода
+- [ ] Отправка заявки в n8n webhook + retry при недоступности (ADR-0008)
+- [ ] Запуск нативно в dev (ADR-0009)
+
+**Проверка:** диалог в Telegram проходит, заявка долетает до webhook (видна в executions n8n).
+
+## Этап 4. n8n Workflow 1 — Lead Intake & Scoring
+
+- [ ] Webhook (заявки бота и внешние POST)
+- [ ] Code Node: нормализация (trim, lowerCase email), проверка публичных почтовых доменов (константа-список), извлечение домена (ADR-0003)
+- [ ] Ветка отсева: `POST /api/v1/leads` со статусом `rejected_auto`, вежливый ответ клиенту в Telegram
+- [ ] Основная ветка: `POST /api/v1/leads` → распознавание дубля по флагу, стоп ветки (ADR-0004)
+- [ ] Enrichment: HTTP Request к `https://<company_domain>`, извлечение `<title>`/`<meta description>` в Code Node, timeout + fail-soft fallback (ADR-0005)
+- [ ] OpenRouter: structured output JSON (`score`, `industry`, `summary`, `draft_proposal`), retry при невалидном JSON (ADR-0006); per-node retry на HTTP-нодах (ADR-0008)
+- [ ] `PATCH /api/v1/leads/{id}`, статус → `pending_approval`
+- [ ] Карточка менеджеру в `TELEGRAM_MANAGER_CHAT_ID` с inline-кнопками `[✅ Одобрить]` / `[❌ Отклонить]`; `manager_message_id` сохраняется в БД (ADR-0007)
+- [ ] Экспорт JSON в `n8n/workflows/`
+
+**Проверка:** тестовая заявка проходит весь путь до карточки менеджера; SPA-домен с пустыми тегами не ломает pipeline.
+
+## Этап 5. n8n Workflow 2 — Manager Decision
+
+- [ ] Telegram Trigger на callback query
+- [ ] Code Node: парсинг `lead_id` и `action` из `callback_data`
+- [ ] `POST /api/v1/leads/{id}/decision`
+- [ ] Approve: приветствие клиенту в Telegram (через `telegram_user_id`), `editMessageText` карточки менеджера — кнопки прочь, статус `✅ Одобрено`
+- [ ] Reject: карточка `❌ Отклонено`, статус `rejected` в БД
+- [ ] Повторное нажатие → 409 от FastAPI, сообщение не меняется
+- [ ] Экспорт JSON в `n8n/workflows/`
+
+**Проверка:** оба сценария вручную; повторный клик безопасен.
+
+## Этап 6. n8n Workflow 3 — Global Error Handler
+
+- [ ] Error Trigger (ADR-0008)
+- [ ] Code Node: workflow, упавшая нода, текст ошибки, execution URL
+- [ ] Алерт в `TELEGRAM_ALERTS_CHAT_ID`
+- [ ] Экспорт JSON в `n8n/workflows/`
+
+**Проверка:** искусственное падение (недоступный OpenRouter) → алерт приходит.
+
+## Этап 7. Production-топология
+
+- [ ] `backend/Dockerfile` (uv, multi-stage), `bot/Dockerfile`
+- [ ] `docker-compose.yml`: `n8n`, `fastapi-backend`, `postgres`, `bot`; сеть `backend-net`, без наружных портов БД и API; healthchecks; конфигурация через `.env` (ADR-0009)
+- [ ] Импорт workflows в n8n production, перенос credentials через `N8N_ENCRYPTION_KEY`
+
+**Проверка:** `docker compose up` на VPS, сквозной прогон заявки.
+
+## Этап 8. Финальная проверка и документация
+
+- [ ] Сквозной E2E: заявка от бота → скоринг → approve → onboarding
+- [ ] Деградационные ветки: reject, дубликат, публичный email (`rejected_auto`), упавший enrichment, невалидный LLM JSON — лиды не теряются
+- [ ] `n8n/README.md`: карты workflows, переменные, порядок импорта
+- [ ] Сверка репозитория со структурой PRD §5
+
+---
+
+## Зависимости между этапами
+
+- Этапы 0–1 → 2 → 4 (workflows требуют живой API и схему).
+- Этап 3 можно вести параллельно с Этапом 4 после Этапа 2: webhook дёргается httpie-запросом, бот нужен только для полноценного клиентского входа.
+- Этап 5 — после Этапа 4 (нужна карточка с кнопками). Этап 6 — в любой момент после Этапа 4.
+- Этап 7 — в конце, когда все артефакты готовы.
+
+## Критерии готовности
+
+- Все pytest-тесты зелёные; эндпоинты отвечают по контрактам ADR-0004/0007/0010.
+- Три workflow экспортированы в Git и воспроизводятся импортом.
+- Сквозной прогон success-сценария и всех деградационных веток без потери лидов.
+- В production-стеке сервисы видят друг друга по `backend-net`, БД и API не торчат наружу.
