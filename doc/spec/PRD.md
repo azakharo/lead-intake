@@ -16,7 +16,7 @@
 2. **Backend API (FastAPI + Python):** REST API сервис, выступающий источником истины (Source of Truth). Отвечает за валидацию схем (Pydantic), хранение данных в БД, идемпотентность операций и управление статусами лидов.
 3. **Database (PostgreSQL):** Хранение профилей компаний, лидов, истории скоринга и логов статусов.
 4. **Telegram Bot (Client & Manager UI):**
-   - _Клиентский режим:_ Приём входящих заявок от потенциальных клиентов (либо нативный Telegram Trigger в n8n, либо бот на `aiogram v3`, отправляющий данные в n8n/FastAPI).
+   - _Клиентский режим:_ Приём входящих заявок от потенциальных клиентов: бот на `aiogram v3` (FSM-диалог, отправка заявки в n8n webhook) — см. ADR-002.
    - _Режим менеджера:_ Отправка карточек обогащённых лидов с inline-кнопками (`Approve` / `Reject`) для подтверждения онбординга.
 5. **LLM Provider (OpenRouter):** Анализ данных компании, скоринг (оценка от 1 до 100) и генерация персонализированного коммерческого предложения (КП).
 
@@ -28,7 +28,7 @@
   - Связь из Docker-контейнера `n8n` к локальному `FastAPI` осуществляется через `http://docker.internal:<PORT>`.
   - Telegram работает через **Long Polling** (не требует белого IP или туннелей типа ngrok при локальной разработке).
 - **Production (VPS):**
-  - Полная контейнеризация всех сервисов (`n8n`, `fastapi-backend`, `postgres`, `bot` при наличии) через единый `docker-compose.yml`.
+  - Полная контейнеризация всех сервисов (`n8n`, `fastapi-backend`, `postgres`, `bot`) через единый `docker-compose.yml`.
   - Конфигурация строго через переменные окружения (`.env`).
   - Внутренняя Docker-сеть (`backend-net`) для взаимодействия между `n8n`, `FastAPI` и `PostgreSQL` без выставления портов БД и API наружу.
 
@@ -92,6 +92,7 @@
 - **Таблица `leads`:**
   - `id`: UUID (Primary Key)
   - `telegram_user_id`: BigInt (Nullable, для обратной связи с клиентом)
+  - `manager_message_id`: BigInt (Nullable, ID сообщения с карточкой лида в чате менеджера — для редактирования после решения, см. ADR-007)
   - `contact_name`: String
   - `email`: String (Unique, Indexed)
   - `company_name`: String
@@ -134,6 +135,7 @@ lead_intake/
 │   ├── Dockerfile
 │   ├── pyproject.toml
 │   └── uv.lock
+├── bot/                      # Telegram-бот на aiogram v3 (клиентский приём заявок)
 ├── n8n/                      # Экспортированные JSON-файлы workflows для версионирования в Git
 │   ├── workflows/
 │   └── README.md
@@ -143,6 +145,7 @@ lead_intake/
 ├── doc/
 │   ├── spec/
 │   │   └── PRD.md
+│   └── adr/                  # Журнал архитектурных решений, одна запись на файл (0001-….md)
 ```
 
 ## 6. Переменные окружения (.env.example)
