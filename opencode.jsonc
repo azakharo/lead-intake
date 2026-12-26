@@ -5,8 +5,7 @@
     "doc/adr/*.md"
   ],
   "plugin": [
-    "oh-my-opencode-slim",
-    "n8n-skills@git+https://github.com/n8n-io/skills"
+    "oh-my-opencode-slim"
   ],
   "agent": {
     "explore": {
