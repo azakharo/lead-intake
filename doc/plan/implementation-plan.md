@@ -15,12 +15,12 @@
 
 ## Этап 1. Модель данных и миграции (backend)
 
-- [ ] SQLAlchemy-модель `leads` — все поля из PRD §4, включая `manager_message_id` (ADR-0007), `enrichment_data` JSONB, enum статусов: `new`, `rejected_auto`, `pending_approval`, `approved`, `rejected`
-- [ ] Unique + index на `email` (ADR-0004), index на `company_domain`
-- [ ] Alembic: init, autogenerate первая миграция
-- [ ] Timestamps UTC (`created_at`, `updated_at`)
+- [x] SQLAlchemy-модель `leads` — все поля из PRD §4, включая `manager_message_id` (ADR-0007), `enrichment_data` JSONB, enum статусов: `new`, `rejected_auto`, `pending_approval`, `approved`, `rejected`
+- [x] Unique + index на `email` (ADR-0004), index на `company_domain`
+- [x] Alembic: init, autogenerate первая миграция
+- [x] Timestamps UTC (`created_at`, `updated_at`)
 
-**Проверка:** `alembic upgrade head` на dev-Postgres; `\d leads` показывает constraints (unique, indexes).
+**Проверка:** `alembic upgrade head` на dev-Postgres; `\d leads` показывает constraints (unique, indexes). — **Выполнено 26.12.2026:** `uv run alembic upgrade head` создал таблицу `leads`; `\d leads` показывает `ix_leads_email` UNIQUE и `ix_leads_company_domain`; `downgrade base` + повторный `upgrade head` и `alembic check` — без расхождений; `uv run pytest -q` — 1 passed. Для проверки контейнер `postgres` пересоздан на `postgres:16-alpine`.
 
 ## Этап 2. FastAPI: эндпоинты
 
