@@ -19,6 +19,13 @@ class LeadCreate(BaseModel):
     telegram_user_id: int | None = None
     status: Literal["new", "rejected_auto"] = "new"
 
+    @field_validator("contact_name", "company_name", "raw_request", mode="before")
+    @classmethod
+    def strip_text(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
     @field_validator("email")
     @classmethod
     def normalize_email(cls, value: str) -> str:
@@ -54,6 +61,13 @@ class LeadUpdate(BaseModel):
     ai_summary: str | None = None
     draft_proposal: str | None = None
     manager_message_id: int | None = None
+
+    @field_validator("ai_summary", "draft_proposal", mode="before")
+    @classmethod
+    def strip_optional_text(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip()
+        return value
 
 
 class LeadDecision(BaseModel):

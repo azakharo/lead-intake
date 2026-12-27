@@ -53,11 +53,11 @@ def create_lead(
         )
 
     lead = Lead(
-        contact_name=payload.contact_name.strip(),
+        contact_name=payload.contact_name,
         email=payload.email,
-        company_name=payload.company_name.strip(),
+        company_name=payload.company_name,
         company_domain=domain,
-        raw_request=payload.raw_request.strip(),
+        raw_request=payload.raw_request,
         telegram_user_id=payload.telegram_user_id,
         status=LeadStatus(payload.status),
     )
