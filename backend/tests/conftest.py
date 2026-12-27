@@ -36,7 +36,7 @@ def auth_client() -> TestClient:
 
 
 @pytest.fixture
-def lead_payload() -> dict:
+def lead_payload() -> dict[str, object]:
     return {
         "contact_name": "  Ivan Petrov ",
         "email": "  Ivan@Acme.IO ",

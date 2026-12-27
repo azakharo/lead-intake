@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 MISSING_UUID = "00000000-0000-4000-8000-000000000000"
 
 
-def _create(client: TestClient, payload: dict) -> dict:
+def _create(client: TestClient, payload: dict[str, object]) -> dict[str, object]:
     response = client.post("/api/v1/leads", json=payload)
     assert response.status_code == 201, response.text
     return response.json()
@@ -31,7 +31,7 @@ def test_auth_required_wrong_key(client: TestClient) -> None:
 
 
 def test_create_lead_normalizes_and_derives_domain(
-    auth_client: TestClient, lead_payload: dict
+    auth_client: TestClient, lead_payload: dict[str, object]
 ) -> None:
     response = auth_client.post("/api/v1/leads", json=lead_payload)
     assert response.status_code == 201, response.text
@@ -48,14 +48,16 @@ def test_create_lead_normalizes_and_derives_domain(
 
 
 def test_create_lead_rejected_auto(
-    auth_client: TestClient, lead_payload: dict
+    auth_client: TestClient, lead_payload: dict[str, object]
 ) -> None:
     lead_payload["status"] = "rejected_auto"
     body = _create(auth_client, lead_payload)
     assert body["status"] == "rejected_auto"
 
 
-def test_create_lead_invalid_input(auth_client: TestClient, lead_payload: dict) -> None:
+def test_create_lead_invalid_input(
+    auth_client: TestClient, lead_payload: dict[str, object]
+) -> None:
     bad_email = {**lead_payload, "email": "not-an-email"}
     assert auth_client.post("/api/v1/leads", json=bad_email).status_code == 422
 
@@ -64,7 +66,7 @@ def test_create_lead_invalid_input(auth_client: TestClient, lead_payload: dict) 
 
 
 def test_duplicate_by_email(
-    auth_client: TestClient, lead_payload: dict
+    auth_client: TestClient, lead_payload: dict[str, object]
 ) -> None:
     first = _create(auth_client, lead_payload)
     second_response = auth_client.post(
@@ -78,7 +80,7 @@ def test_duplicate_by_email(
 
 
 def test_duplicate_by_domain(
-    auth_client: TestClient, lead_payload: dict
+    auth_client: TestClient, lead_payload: dict[str, object]
 ) -> None:
     first = _create(auth_client, lead_payload)
     second_response = auth_client.post(
@@ -91,7 +93,7 @@ def test_duplicate_by_domain(
     assert second["id"] == first["id"]
 
 
-def test_get_lead(auth_client: TestClient, lead_payload: dict) -> None:
+def test_get_lead(auth_client: TestClient, lead_payload: dict[str, object]) -> None:
     created = _create(auth_client, lead_payload)
     response = auth_client.get(f"/api/v1/leads/{created['id']}")
     assert response.status_code == 200
@@ -103,7 +105,7 @@ def test_get_lead_not_found(auth_client: TestClient) -> None:
     assert response.status_code == 404
 
 
-def test_patch_lead(auth_client: TestClient, lead_payload: dict) -> None:
+def test_patch_lead(auth_client: TestClient, lead_payload: dict[str, object]) -> None:
     created = _create(auth_client, lead_payload)
     update = {
         "enrichment_data": {"title": "Acme CRM", "description": "Automation"},
@@ -123,7 +125,9 @@ def test_patch_lead(auth_client: TestClient, lead_payload: dict) -> None:
     assert body["manager_message_id"] == 555
 
 
-def test_patch_lead_invalid_score(auth_client: TestClient, lead_payload: dict) -> None:
+def test_patch_lead_invalid_score(
+    auth_client: TestClient, lead_payload: dict[str, object]
+) -> None:
     created = _create(auth_client, lead_payload)
     response = auth_client.patch(
         f"/api/v1/leads/{created['id']}", json={"ai_score": 101}
@@ -132,14 +136,12 @@ def test_patch_lead_invalid_score(auth_client: TestClient, lead_payload: dict) -
 
 
 def test_patch_lead_not_found(auth_client: TestClient) -> None:
-    response = auth_client.patch(
-        f"/api/v1/leads/{MISSING_UUID}", json={"ai_score": 50}
-    )
+    response = auth_client.patch(f"/api/v1/leads/{MISSING_UUID}", json={"ai_score": 50})
     assert response.status_code == 404
 
 
 def test_patch_rejected_auto_conflict(
-    auth_client: TestClient, lead_payload: dict
+    auth_client: TestClient, lead_payload: dict[str, object]
 ) -> None:
     created = _create(auth_client, {**lead_payload, "status": "rejected_auto"})
     response = auth_client.patch(
@@ -148,7 +150,9 @@ def test_patch_rejected_auto_conflict(
     assert response.status_code == 409
 
 
-def test_decision_approve(auth_client: TestClient, lead_payload: dict) -> None:
+def test_decision_approve(
+    auth_client: TestClient, lead_payload: dict[str, object]
+) -> None:
     created = _create(auth_client, lead_payload)
     auth_client.patch(f"/api/v1/leads/{created['id']}", json={"ai_score": 80})
     response = auth_client.post(
@@ -160,7 +164,9 @@ def test_decision_approve(auth_client: TestClient, lead_payload: dict) -> None:
     assert body["onboarding_api_key"]
 
 
-def test_decision_reject(auth_client: TestClient, lead_payload: dict) -> None:
+def test_decision_reject(
+    auth_client: TestClient, lead_payload: dict[str, object]
+) -> None:
     created = _create(auth_client, lead_payload)
     auth_client.patch(f"/api/v1/leads/{created['id']}", json={"ai_score": 20})
     response = auth_client.post(
@@ -173,7 +179,7 @@ def test_decision_reject(auth_client: TestClient, lead_payload: dict) -> None:
 
 
 def test_decision_conflict_terminal_status(
-    auth_client: TestClient, lead_payload: dict
+    auth_client: TestClient, lead_payload: dict[str, object]
 ) -> None:
     created = _create(auth_client, lead_payload)
     auth_client.patch(f"/api/v1/leads/{created['id']}", json={"ai_score": 80})
@@ -191,7 +197,9 @@ def test_decision_conflict_terminal_status(
     assert after["status"] == "approved"
 
 
-def test_decision_invalid_action(auth_client: TestClient, lead_payload: dict) -> None:
+def test_decision_invalid_action(
+    auth_client: TestClient, lead_payload: dict[str, object]
+) -> None:
     created = _create(auth_client, lead_payload)
     response = auth_client.post(
         f"/api/v1/leads/{created['id']}/decision", json={"action": "maybe"}

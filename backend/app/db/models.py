@@ -9,7 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 
 
-class LeadStatus(str, enum.Enum):
+class LeadStatus(enum.StrEnum):
     new = "new"
     rejected_auto = "rejected_auto"
     pending_approval = "pending_approval"
@@ -30,7 +30,9 @@ class Lead(Base):
     company_name: Mapped[str] = mapped_column(String, nullable=False)
     company_domain: Mapped[str] = mapped_column(String, index=True, nullable=False)
     raw_request: Mapped[str] = mapped_column(Text, nullable=False)
-    enrichment_data: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    enrichment_data: Mapped[dict[str, object] | None] = mapped_column(
+        JSONB, nullable=True
+    )
     ai_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     ai_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     draft_proposal: Mapped[str | None] = mapped_column(Text, nullable=True)

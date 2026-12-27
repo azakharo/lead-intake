@@ -56,7 +56,7 @@ class LeadCreate(BaseModel):
 
 
 class LeadUpdate(BaseModel):
-    enrichment_data: dict | None = None
+    enrichment_data: dict[str, object] | None = None
     ai_score: int | None = Field(default=None, ge=1, le=100)
     ai_summary: str | None = None
     draft_proposal: str | None = None
@@ -85,7 +85,7 @@ class LeadRead(BaseModel):
     company_name: str
     company_domain: str
     raw_request: str
-    enrichment_data: dict | None
+    enrichment_data: dict[str, object] | None
     ai_score: int | None
     ai_summary: str | None
     draft_proposal: str | None

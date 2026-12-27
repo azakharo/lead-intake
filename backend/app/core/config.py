@@ -12,4 +12,5 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    # Fields are populated from environment variables at runtime.
+    return Settings()  # pyright: ignore[reportCallIssue]

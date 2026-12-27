@@ -3,5 +3,8 @@
     { "name": "lead_intake", "path": "." },
     { "name": "backend", "path": "backend" },
     { "name": "bot", "path": "bot" }
-  ]
+  ],
+  "settings": {
+    "python.analysis.typeCheckingMode": "off"
+  }
 }
