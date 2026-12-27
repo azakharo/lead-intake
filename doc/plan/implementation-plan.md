@@ -24,15 +24,15 @@
 
 ## Этап 2. FastAPI: эндпоинты
 
-- [ ] `GET /health` — пинг БД, без авторизации (для Docker healthcheck)
-- [ ] `POST /api/v1/leads` — Pydantic-схема входа; идемпотентность: существующий `email`/`domain` → HTTP 200 + флаг дубликата (ADR-0004); статус `new` или `rejected_auto`
-- [ ] `PATCH /api/v1/leads/{id}` — сохранение `enrichment_data`, `ai_score`, `ai_summary`, `draft_proposal`; статус → `pending_approval`
-- [ ] `POST /api/v1/leads/{id}/decision` — `approve`/`reject`; генерация API-ключа для onboarding при approve; HTTP 409 на повторный decision по терминальному статусу (ADR-0007)
-- [ ] `GET /api/v1/leads/{id}` — полная карточка
-- [ ] Middleware `X-API-Key` на всё, кроме `/health` (ADR-0010)
-- [ ] Тесты pytest: позитив/негатив на каждый эндпоинт, дубликат, конфликт decision, авторизация
+- [x] `GET /health` — пинг БД, без авторизации (для Docker healthcheck)
+- [x] `POST /api/v1/leads` — Pydantic-схема входа; идемпотентность: существующий `email`/`domain` → HTTP 200 + флаг дубликата (ADR-0004); статус `new` или `rejected_auto`
+- [x] `PATCH /api/v1/leads/{id}` — сохранение `enrichment_data`, `ai_score`, `ai_summary`, `draft_proposal`; статус → `pending_approval`
+- [x] `POST /api/v1/leads/{id}/decision` — `approve`/`reject`; генерация API-ключа для onboarding при approve; HTTP 409 на повторный decision по терминальному статусу (ADR-0007)
+- [x] `GET /api/v1/leads/{id}` — полная карточка
+- [x] Middleware `X-API-Key` на всё, кроме `/health` (ADR-0010)
+- [x] Тесты pytest: позитив/негатив на каждый эндпоинт, дубликат, конфликт decision, авторизация
 
-**Проверка:** `uv run pytest` зелёный; ручные запросы через httpie (`http`).
+**Проверка:** `uv run pytest` зелёный; ручные запросы через httpie (`http`). — **Выполнено 27.12.2026:** добавлены `app/main.py` (`/health`, middleware `X-API-Key`), `app/api/leads.py`, `app/api/schemas.py`, `app/db/session.py`; `uv run --env-file ../.env pytest -q` — 20 passed. Ручной прогон через httpie: `/health` 200 без ключа, без ключа API → 401; создание `201`, дубликат по email → `200` с `duplicate=true` и тем же `id`, `PATCH` → `pending_approval`, `approve` → `approved` с `onboarding_api_key`, повторный decision → `409`, `GET` → полная карточка. `PATCH` для `rejected_auto` и терминальных статусов → `409`; `company_domain` выводится из email, если не передан.
 
 ## Этап 3. Telegram-бот (aiogram v3)
 
