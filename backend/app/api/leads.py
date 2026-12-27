@@ -1,7 +1,9 @@
 import secrets
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Response, Security, status
+from fastapi.security import APIKeyHeader
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -17,9 +19,25 @@ from app.api.schemas import (
 from app.db.models import Lead, LeadStatus
 from app.db.session import get_db
 
-router = APIRouter(prefix="/api/v1/leads", tags=["leads"])
+# Только для документации OpenAPI: Swagger UI покажет кнопку Authorize.
+# Реальную проверку заголовка выполняет middleware в app.main.
+api_key_header = APIKeyHeader(
+    name="X-API-Key",
+    auto_error=False,
+    scheme_name="ApiKeyAuth",
+    description="Статический ключ из `BACKEND_API_KEY`.",
+)
+
+router = APIRouter(
+    prefix="/api/v1/leads",
+    tags=["leads"],
+    dependencies=[Security(api_key_header)],
+)
 
 TERMINAL_STATUSES = {LeadStatus.approved, LeadStatus.rejected}
+
+LeadId = Annotated[uuid.UUID, Path(description="UUID лида")]
+DbSession = Annotated[Session, Depends(get_db)]
 
 
 def _get_lead_or_404(db: Session, lead_id: uuid.UUID) -> Lead:
@@ -32,11 +50,31 @@ def _get_lead_or_404(db: Session, lead_id: uuid.UUID) -> Lead:
     return lead
 
 
-@router.post("", response_model=LeadCreateResponse)
+@router.post(
+    "",
+    response_model=LeadCreateResponse,
+    summary="Создать заявку (лид)",
+    description=(
+        "Нормализует `email` и определяет `company_domain` из email, "
+        "если домен не передан. Идемпотентно: при дубликате по `email` "
+        "или `company_domain` возвращает `200` с существующим лидом "
+        "и `duplicate=true`."
+    ),
+    responses={
+        status.HTTP_200_OK: {
+            "model": LeadCreateResponse,
+            "description": "Лид уже существует (дубликат)",
+        },
+        status.HTTP_201_CREATED: {
+            "model": LeadCreateResponse,
+            "description": "Лид создан",
+        },
+    },
+)
 def create_lead(
     payload: LeadCreate,
     response: Response,
-    db: Session = Depends(get_db),
+    db: DbSession,
 ) -> LeadCreateResponse:
     domain = payload.resolved_domain()
 
@@ -87,19 +125,39 @@ def create_lead(
     )
 
 
-@router.get("/{lead_id}", response_model=LeadRead)
+@router.get(
+    "/{lead_id}",
+    response_model=LeadRead,
+    summary="Получить лид по ID",
+    responses={status.HTTP_404_NOT_FOUND: {"description": "Лид не найден"}},
+)
 def get_lead(
-    lead_id: uuid.UUID,
-    db: Session = Depends(get_db),
+    lead_id: LeadId,
+    db: DbSession,
 ) -> Lead:
     return _get_lead_or_404(db, lead_id)
 
 
-@router.patch("/{lead_id}", response_model=LeadRead)
+@router.patch(
+    "/{lead_id}",
+    response_model=LeadRead,
+    summary="Сохранить обогащение и AI-скоринг",
+    description=(
+        "Частично обновляет поля лида и переводит его в статус "
+        "`pending_approval`. Запрещено для лидов в статусах `approved`, "
+        "`rejected`, `rejected_auto`."
+    ),
+    responses={
+        status.HTTP_404_NOT_FOUND: {"description": "Лид не найден"},
+        status.HTTP_409_CONFLICT: {
+            "description": "Лид в статусе, который нельзя обновить",
+        },
+    },
+)
 def update_lead(
-    lead_id: uuid.UUID,
+    lead_id: LeadId,
     payload: LeadUpdate,
-    db: Session = Depends(get_db),
+    db: DbSession,
 ) -> Lead:
     lead = _get_lead_or_404(db, lead_id)
     if lead.status in TERMINAL_STATUSES or lead.status == LeadStatus.rejected_auto:
@@ -117,11 +175,26 @@ def update_lead(
     return lead
 
 
-@router.post("/{lead_id}/decision", response_model=LeadDecisionResponse)
+@router.post(
+    "/{lead_id}/decision",
+    response_model=LeadDecisionResponse,
+    summary="Зафиксировать решение менеджера",
+    description=(
+        "`approve` переводит лид в `approved` и возвращает `onboarding_api_key`. "
+        "`reject` переводит лид в `rejected`. Повторное решение по терминальному "
+        "статусу возвращает `409`."
+    ),
+    responses={
+        status.HTTP_404_NOT_FOUND: {"description": "Лид не найден"},
+        status.HTTP_409_CONFLICT: {
+            "description": "Лид уже имеет терминальный статус",
+        },
+    },
+)
 def decide_lead(
-    lead_id: uuid.UUID,
+    lead_id: LeadId,
     payload: LeadDecision,
-    db: Session = Depends(get_db),
+    db: DbSession,
 ) -> LeadDecisionResponse:
     lead = _get_lead_or_404(db, lead_id)
     if lead.status in TERMINAL_STATUSES:

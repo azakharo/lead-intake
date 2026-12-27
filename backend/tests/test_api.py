@@ -11,6 +11,46 @@ def _create(client: TestClient, payload: dict[str, object]) -> dict[str, object]
     return response.json()
 
 
+def test_swagger_docs_available_without_auth(client: TestClient) -> None:
+    assert client.get("/docs").status_code == 200
+    assert client.get("/redoc").status_code == 200
+
+
+def test_openapi_schema_documents_auth_and_endpoints(client: TestClient) -> None:
+    response = client.get("/openapi.json")
+    assert response.status_code == 200, response.text
+    schema = response.json()
+
+    assert schema["info"]["title"] == "Lead Intake API"
+    scheme = schema["components"]["securitySchemes"]["ApiKeyAuth"]
+    assert scheme == {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "Статический ключ из `BACKEND_API_KEY`.",
+    }
+
+    assert set(schema["paths"]) == {
+        "/health",
+        "/api/v1/leads",
+        "/api/v1/leads/{lead_id}",
+        "/api/v1/leads/{lead_id}/decision",
+    }
+    assert "security" not in schema["paths"]["/health"]["get"]
+    assert schema["paths"]["/api/v1/leads"]["post"]["security"] == [{"ApiKeyAuth": []}]
+    assert schema["paths"]["/api/v1/leads/{lead_id}"]["get"]["security"] == [
+        {"ApiKeyAuth": []}
+    ]
+    assert "security" not in schema["paths"]["/api/v1/leads/{lead_id}"][
+        "patch"
+    ] or schema["paths"]["/api/v1/leads/{lead_id}"]["patch"]["security"] == [
+        {"ApiKeyAuth": []}
+    ]
+    assert schema["paths"]["/api/v1/leads/{lead_id}/decision"]["post"]["security"] == [
+        {"ApiKeyAuth": []}
+    ]
+
+
 def test_health_without_auth(client: TestClient) -> None:
     response = client.get("/health")
     assert response.status_code == 200

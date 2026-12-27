@@ -11,13 +11,39 @@ _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class LeadCreate(BaseModel):
-    contact_name: str = Field(min_length=1)
-    email: str = Field(min_length=3)
-    company_name: str = Field(min_length=1)
-    company_domain: str | None = None
-    raw_request: str = Field(min_length=1)
-    telegram_user_id: int | None = None
-    status: Literal["new", "rejected_auto"] = "new"
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "contact_name": "Ivan Petrov",
+                    "email": "ivan@acme.io",
+                    "company_name": "Acme LLC",
+                    "raw_request": "Нужно автоматизировать обработку B2B-заявок",
+                    "telegram_user_id": 123456789,
+                }
+            ]
+        }
+    )
+
+    contact_name: str = Field(min_length=1, description="Контактное лицо")
+    email: str = Field(
+        min_length=3,
+        description="Рабочий email; нормализуется к нижнему регистру",
+    )
+    company_name: str = Field(min_length=1, description="Название компании")
+    company_domain: str | None = Field(
+        default=None,
+        description="Домен компании; если не указан, берётся из email",
+    )
+    raw_request: str = Field(min_length=1, description="Описание задачи клиента")
+    telegram_user_id: int | None = Field(
+        default=None,
+        description="Telegram ID клиента для обратной связи",
+    )
+    status: Literal["new", "rejected_auto"] = Field(
+        default="new",
+        description="Начальный статус; `rejected_auto` для отсеянных заявок",
+    )
 
     @field_validator("contact_name", "company_name", "raw_request", mode="before")
     @classmethod
@@ -56,11 +82,42 @@ class LeadCreate(BaseModel):
 
 
 class LeadUpdate(BaseModel):
-    enrichment_data: dict[str, object] | None = None
-    ai_score: int | None = Field(default=None, ge=1, le=100)
-    ai_summary: str | None = None
-    draft_proposal: str | None = None
-    manager_message_id: int | None = None
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "enrichment_data": {
+                        "title": "Acme — CRM-автоматизация",
+                        "description": "Внедрение CRM для B2B",
+                    },
+                    "ai_score": 85,
+                    "ai_summary": "Нужна автоматизация обработки заявок",
+                    "draft_proposal": "Здравствуйте, Иван! ...",
+                    "manager_message_id": 555,
+                }
+            ]
+        }
+    )
+
+    enrichment_data: dict[str, object] | None = Field(
+        default=None,
+        description="Данные обогащения с сайта компании",
+    )
+    ai_score: int | None = Field(
+        default=None,
+        ge=1,
+        le=100,
+        description="Оценка потенциала сделки (1-100)",
+    )
+    ai_summary: str | None = Field(default=None, description="Краткая суть задачи")
+    draft_proposal: str | None = Field(
+        default=None,
+        description="Черновик приветственного письма / КП",
+    )
+    manager_message_id: int | None = Field(
+        default=None,
+        description="ID карточки лида в чате менеджера для последующего редактирования",
+    )
 
     @field_validator("ai_summary", "draft_proposal", mode="before")
     @classmethod
@@ -71,7 +128,11 @@ class LeadUpdate(BaseModel):
 
 
 class LeadDecision(BaseModel):
-    action: Literal["approve", "reject"]
+    model_config = ConfigDict(json_schema_extra={"examples": [{"action": "approve"}]})
+
+    action: Literal["approve", "reject"] = Field(
+        description="Решение менеджера: `approve` или `reject`"
+    )
 
 
 class LeadRead(BaseModel):
