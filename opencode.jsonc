@@ -4,6 +4,18 @@
     "doc/spec/*.md",
     "doc/adr/*.md"
   ],
+  "mcp": {
+    "servers": {
+      "n8n-mcp": {
+        "type": "remote",
+        "url": "http://localhost:5678/mcp-server/http",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI4MGVjOTlmMi0wNGRlLTRkMmEtYjE3My02MjI2YjdkZjc5NTAiLCJpc3MiOiJuOG4iLCJqdGkiOiJmOGFmY2M1OC05OTg0LTRiODYtOGRiNS05Yzk2MjBkMjBiMWQiLCJpYXQiOjE3OTgzNDY1NTcsImF1ZCI6Im1jcC1zZXJ2ZXItYXBpIn0.ZGJsRsECCgXen_-W4EuRA90bzi26K7IQv5cnN27ZwI8"
+        }
+      }
+    }
+  },
   "plugin": [
     "oh-my-opencode-slim"
   ],
