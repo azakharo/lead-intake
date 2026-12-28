@@ -36,12 +36,12 @@
 
 ## Этап 3. Telegram-бот (aiogram v3)
 
-- [ ] `bot/`: aiogram v3, long polling (ADR-0002)
-- [ ] FSM-диалог: Имя → Рабочий Email → Компания → Описание; валидация на каждом шаге, повтор при ошибке ввода
-- [ ] Отправка заявки в n8n webhook + retry при недоступности (ADR-0008)
-- [ ] Запуск нативно в dev (ADR-0009)
+- [x] `bot/`: aiogram v3, long polling (ADR-0002)
+- [x] FSM-диалог: Имя → Рабочий Email → Компания → Описание; валидация на каждом шаге, повтор при ошибке ввода
+- [x] Отправка заявки в n8n webhook + retry при недоступности (ADR-0008)
+- [x] Запуск нативно в dev (ADR-0009)
 
-**Проверка:** диалог в Telegram проходит, заявка долетает до webhook (видна в executions n8n).
+**Проверка:** диалог в Telegram проходит, заявка долетает до webhook (видна в executions n8n). — **Выполнено 28.12.2026:** `bot/` — отдельный uv-проект (aiogram 3.34.0, httpx, pydantic-settings); FSM `LeadForm` с валидацией каждого шага, `/cancel`, fallback; `N8nClient` шлёт `POST N8N_WEBHOOK_URL` с контрактом `LeadPayload` (`contact_name`, `email`, `company_name`, `raw_request`, `telegram_user_id`), повторяет сетевые ошибки и `5xx` с экспоненциальным backoff, `4xx` не повторяет, после исчерпания попыток оставляет данные в FSM и показывает кнопку `Повторить отправку`. Запуск в dev: `uv run --env-file ../.env python -m app.main` (переменные и контракт — в `bot/README.md`, `.env.example` дополнен `N8N_WEBHOOK_URL`). `uv run pytest -q` — 25 passed; `uv run ruff check .` — чисто; `uv run basedpyright` — 0 ошибок. Живой прогон в Telegram (`@LeadInputBot`, long polling) прошёл, `POST /webhook/lead-intake` дошёл до локального тестового приёмника с корректным JSON. Проверка появления execution в n8n — после Этапа 4 (Workflow 1 ещё не создан).
 
 ## Этап 4. n8n Workflow 1 — Lead Intake & Scoring
 

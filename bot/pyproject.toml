@@ -1,0 +1,39 @@
+[project]
+name = "bot"
+version = "0.1.0"
+requires-python = ">=3.15"
+dependencies = [
+    "aiogram>=3.34.0",
+    "httpx>=0.29.0",
+    "pydantic-settings>=2.16.4",
+]
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.40.3",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.8",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 88
+target-version = "py315"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
+# Русские UI-строки содержат кириллицу, неотличимую от латиницы.
+ignore = ["RUF001", "RUF002"]
+
+[tool.basedpyright]
+include = ["app", "tests"]
+exclude = [".venv", "**/__pycache__"]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.15"
+typeCheckingMode = "standard"
