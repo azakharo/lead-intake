@@ -6,11 +6,12 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
 
     telegram_bot_token: str = Field(min_length=1)
-    n8n_webhook_url: str = "http://localhost:5678/webhook/lead-intake"
+    n8n_webhook_url: str = Field(min_length=1)
     webhook_timeout_seconds: float = Field(default=10.0, gt=0)
     webhook_max_attempts: int = Field(default=3, ge=1)
     webhook_retry_backoff_seconds: float = Field(default=1.0, ge=0)
 
 
 def get_settings() -> Settings:
-    return Settings()  # type: ignore[call-arg]  # значения приходят из окружения
+    # Поля заполняются из переменных окружения во время выполнения.
+    return Settings()  # pyright: ignore[reportCallIssue]

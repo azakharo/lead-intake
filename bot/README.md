@@ -14,7 +14,7 @@ uv run --env-file ../.env python -m app.main
 Обязательные переменные окружения:
 
 - `TELEGRAM_BOT_TOKEN` — токен бота от BotFather.
-- `N8N_WEBHOOK_URL` — URL webhook Workflow 1 (по умолчанию `http://localhost:5678/webhook/lead-intake`).
+- `N8N_WEBHOOK_URL` — обязательный URL webhook Workflow 1 (например, `http://localhost:5678/webhook/lead-intake`).
 - `WEBHOOK_TIMEOUT_SECONDS` — таймаут запроса (по умолчанию `10`).
 - `WEBHOOK_MAX_ATTEMPTS` — число попыток доставки (по умолчанию `3`).
 - `WEBHOOK_RETRY_BACKOFF_SECONDS` — базовая пауза перед повтором, растёт экспоненциально (по умолчанию `1`).
