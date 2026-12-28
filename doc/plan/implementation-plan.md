@@ -1,6 +1,6 @@
 # План реализации: B2B Lead Intake & Onboarding Automation
 
-Основа: `doc/spec/PRD.md`, ADR-0001…0010. Репозиторий пуст (только `doc/`). Порядок этапов подчинён зависимостям: сначала БД и API (source of truth), затем бот и workflows, в конце — production-топология.
+Основа: `doc/spec/PRD.md`, ADR-0001…0011. Репозиторий пуст (только `doc/`). Порядок этапов подчинён зависимостям: сначала БД и API (source of truth), затем бот и workflows, в конце — production-топология.
 
 ---
 
@@ -46,13 +46,15 @@
 ## Этап 4. n8n Workflow 1 — Lead Intake & Scoring
 
 - [ ] Webhook (заявки бота и внешние POST)
+- [ ] Backend-предпосылка: миграция Alembic на колонку `ai_rationale` + расширение Pydantic-схем `PATCH`/`GET` и тестов (PRD §4, ADR-0011)
+- [ ] Обновить тексты бота: подсказка шага «Задача» — попросить тип документов и объём в месяц (PRD §3, §1)
 - [ ] Code Node: нормализация (trim, lowerCase email), проверка публичных почтовых доменов (константа-список), извлечение домена (ADR-0003)
 - [ ] Ветка отсева: `POST /api/v1/leads` со статусом `rejected_auto`, вежливый ответ клиенту в Telegram
 - [ ] Основная ветка: `POST /api/v1/leads` → распознавание дубля по флагу, стоп ветки (ADR-0004)
 - [ ] Enrichment: HTTP Request к `https://<company_domain>`, извлечение `<title>`/`<meta description>` в Code Node, timeout + fail-soft fallback (ADR-0005)
-- [ ] OpenRouter: structured output JSON (`score`, `industry`, `summary`, `draft_proposal`), retry при невалидном JSON (ADR-0006); per-node retry на HTTP-нодах (ADR-0008)
+- [ ] OpenRouter: structured output JSON (`score`, `industry`, `summary`, `rationale`, `draft_proposal`) по rubric-критериям (ADR-0011), retry при невалидном JSON (ADR-0006); per-node retry на HTTP-нодах (ADR-0008)
 - [ ] `PATCH /api/v1/leads/{id}`, статус → `pending_approval`
-- [ ] Карточка менеджеру в `TELEGRAM_MANAGER_CHAT_ID` с inline-кнопками `[✅ Одобрить]` / `[❌ Отклонить]`; `manager_message_id` сохраняется в БД (ADR-0007)
+- [ ] Карточка менеджеру в `TELEGRAM_MANAGER_CHAT_ID` с inline-кнопками `[✅ Одобрить]` / `[❌ Отклонить]`; в карточке `score` + `rationale` (ADR-0011); `manager_message_id` сохраняется в БД (ADR-0007)
 - [ ] Экспорт JSON в `n8n/workflows/`
 
 **Проверка:** тестовая заявка проходит весь путь до карточки менеджера; SPA-домен с пустыми тегами не ломает pipeline.
