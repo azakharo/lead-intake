@@ -15,13 +15,14 @@ uv run --env-file ../.env python -m app.main
 
 - `TELEGRAM_BOT_TOKEN` — токен бота от BotFather.
 - `N8N_WEBHOOK_URL` — обязательный URL webhook Workflow 1 (например, `http://localhost:5678/webhook/lead-intake`).
+- `BACKEND_API_KEY` — ключ для заголовка `X-API-Key`: n8n-вебхук `lead-intake` принимает заявки только с ним (тот же ключ, что у credential `FastAPI Backend X-API-Key`).
 - `WEBHOOK_TIMEOUT_SECONDS` — таймаут запроса (по умолчанию `10`).
 - `WEBHOOK_MAX_ATTEMPTS` — число попыток доставки (по умолчанию `3`).
 - `WEBHOOK_RETRY_BACKOFF_SECONDS` — базовая пауза перед повтором, растёт экспоненциально (по умолчанию `1`).
 
 ## Контракт webhook
 
-`POST N8N_WEBHOOK_URL` с JSON:
+`POST N8N_WEBHOOK_URL` с заголовком `X-API-Key: $BACKEND_API_KEY` и JSON:
 
 ```json
 {

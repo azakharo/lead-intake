@@ -19,11 +19,13 @@ async def test_submit_success_posts_contract() -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.url == httpx.URL("http://n8n.test/webhook/lead-intake")
+        assert request.headers.get("X-API-Key") == "test-api-key"
         captured.append(json.loads(request.content))
         return httpx.Response(200, json={"ok": True})
 
     client = N8nClient(
         "http://n8n.test/webhook/lead-intake",
+        api_key="test-api-key",
         transport=httpx.MockTransport(handler),
     )
     await client.submit_lead(PAYLOAD)
@@ -57,6 +59,7 @@ async def test_retries_network_errors_and_5xx() -> None:
 
     client = N8nClient(
         "http://n8n.test/webhook/lead-intake",
+        api_key="test-api-key",
         max_attempts=3,
         retry_backoff=0.5,
         transport=httpx.MockTransport(handler),
@@ -81,6 +84,7 @@ async def test_raises_after_exhausting_attempts() -> None:
 
     client = N8nClient(
         "http://n8n.test/webhook/lead-intake",
+        api_key="test-api-key",
         max_attempts=3,
         transport=httpx.MockTransport(handler),
         sleep=fake_sleep,
@@ -104,6 +108,7 @@ async def test_does_not_retry_4xx() -> None:
 
     client = N8nClient(
         "http://n8n.test/webhook/lead-intake",
+        api_key="test-api-key",
         max_attempts=3,
         transport=httpx.MockTransport(handler),
         sleep=fake_sleep,

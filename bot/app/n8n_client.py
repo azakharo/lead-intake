@@ -29,6 +29,7 @@ class N8nClient:
         self,
         webhook_url: str,
         *,
+        api_key: str,
         timeout: float = 10.0,
         max_attempts: int = 3,
         retry_backoff: float = 1.0,
@@ -36,6 +37,7 @@ class N8nClient:
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         self._webhook_url = webhook_url
+        self._headers = {"X-API-Key": api_key}
         self._timeout = timeout
         self._max_attempts = max(1, max_attempts)
         self._retry_backoff = retry_backoff
@@ -51,7 +53,9 @@ class N8nClient:
         ) as client:
             for attempt in range(1, self._max_attempts + 1):
                 try:
-                    response = await client.post(self._webhook_url, json=body)
+                    response = await client.post(
+                        self._webhook_url, json=body, headers=self._headers
+                    )
                 except httpx.HTTPError as exc:
                     last_error = f"{type(exc).__name__}: {exc}"
                 else:
