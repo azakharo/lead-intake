@@ -33,6 +33,10 @@ services:
       - N8N_HOST=localhost
       - N8N_EDITOR_BASE_URL=http://localhost:5678
       - WEBHOOK_URL=http://localhost:5678
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - OPENROUTER_MODEL=${OPENROUTER_MODEL}
+      - TELEGRAM_MANAGER_CHAT_ID=${TELEGRAM_MANAGER_CHAT_ID}
+      - TELEGRAM_ALERTS_CHAT_ID=${TELEGRAM_ALERTS_CHAT_ID}
     volumes:
       - n8n_data:/home/node/.n8n
     depends_on:

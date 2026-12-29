@@ -45,19 +45,19 @@
 
 ## Этап 4. n8n Workflow 1 — Lead Intake & Scoring
 
-- [ ] Webhook (заявки бота и внешние POST)
-- [ ] Backend-предпосылка: миграция Alembic на колонку `ai_rationale` + расширение Pydantic-схем `PATCH`/`GET` и тестов (PRD §4, ADR-0011)
-- [ ] Обновить тексты бота: подсказка шага «Задача» — попросить тип документов и объём в месяц (PRD §3, §1)
-- [ ] Code Node: нормализация (trim, lowerCase email), проверка публичных почтовых доменов (константа-список), извлечение домена (ADR-0003)
-- [ ] Ветка отсева: `POST /api/v1/leads` со статусом `rejected_auto`, вежливый ответ клиенту в Telegram
-- [ ] Основная ветка: `POST /api/v1/leads` → распознавание дубля по флагу, стоп ветки (ADR-0004)
-- [ ] Enrichment: HTTP Request к `https://<company_domain>`, извлечение `<title>`/`<meta description>` в Code Node, timeout + fail-soft fallback (ADR-0005)
-- [ ] OpenRouter: structured output JSON (`score`, `industry`, `summary`, `rationale`, `draft_proposal`) по rubric-критериям (ADR-0011), retry при невалидном JSON (ADR-0006); per-node retry на HTTP-нодах (ADR-0008)
-- [ ] `PATCH /api/v1/leads/{id}`, статус → `pending_approval`
-- [ ] Карточка менеджеру в `TELEGRAM_MANAGER_CHAT_ID` с inline-кнопками `[✅ Одобрить]` / `[❌ Отклонить]`; в карточке `score` + `rationale` (ADR-0011); `manager_message_id` сохраняется в БД (ADR-0007)
-- [ ] Экспорт JSON в `n8n/workflows/`
+- [x] Webhook (заявки бота и внешние POST)
+- [x] Backend-предпосылка: миграция Alembic на колонку `ai_rationale` + расширение Pydantic-схем `PATCH`/`GET` и тестов (PRD §4, ADR-0011)
+- [x] Обновить тексты бота: подсказка шага «Задача» — попросить тип документов и объём в месяц (PRD §3, §1)
+- [x] Code Node: нормализация (trim, lowerCase email), проверка публичных почтовых доменов (константа-список), извлечение домена (ADR-0003)
+- [x] Ветка отсева: `POST /api/v1/leads` со статусом `rejected_auto`, вежливый ответ клиенту в Telegram
+- [x] Основная ветка: `POST /api/v1/leads` → распознавание дубля по флагу, стоп ветки (ADR-0004)
+- [x] Enrichment: HTTP Request к `https://<company_domain>`, извлечение `<title>`/`<meta description>` в Code Node, timeout + fail-soft fallback (ADR-0005)
+- [x] OpenRouter: structured output JSON (`score`, `industry`, `summary`, `rationale`, `draft_proposal`) по rubric-критериям (ADR-0011), retry при невалидном JSON (ADR-0006); per-node retry на HTTP-нодах (ADR-0008)
+- [x] `PATCH /api/v1/leads/{id}`, статус → `pending_approval`
+- [x] Карточка менеджеру в `TELEGRAM_MANAGER_CHAT_ID` с inline-кнопками `[✅ Одобрить]` / `[❌ Отклонить]`; в карточке `score` + `rationale` (ADR-0011); `manager_message_id` сохраняется в БД (ADR-0007)
+- [x] Экспорт JSON в `n8n/workflows/`
 
-**Проверка:** тестовая заявка проходит весь путь до карточки менеджера; SPA-домен с пустыми тегами не ломает pipeline.
+**Проверка:** тестовая заявка проходит весь путь до карточки менеджера; SPA-домен с пустыми тегами не ломает pipeline. — **Выполнено 29.12.2026:** Backend: миграция `0f8e5e940c75` добавила `leads.ai_rationale`; поле добавлено в `LeadUpdate`/`LeadRead`, `PATCH`/`GET` и тесты (`alembic upgrade head`, `alembic check`, `uv run --env-file ../.env pytest -q` — 22 passed). Bot: подсказка шага «Задача» просит тип документов и объём в месяц; `uv run pytest -q` — 27 passed, `ruff`/`basedpyright` — чисто. n8n: workflow `Lead Intake & Scoring` (id `6R9fn7zaNAmpqWPn`) с 4 группами (`Validation & Rejection`, `Dedup & Enrichment`, `AI Scoring`, `Manager Approval`); webhook `POST /webhook/lead-intake` отвечает 200 сразу. Ветка `rejected_auto` сохраняет лид и шлёт клиенту просьбу указать корпоративную почту; дубль по `duplicate=true` останавливает ветку; enrichment читает `<title>`/`<meta description>` с timeout 8 с и fail-soft; OpenRouter вызывается с rubric ADR-0011, `response_format: json_object` и повтором при невалидном JSON; карточка менеджеру содержит `score` + `rationale`, кнопки `approve:<lead_id>` / `reject:<lead_id>`, `manager_message_id` сохраняется через `PATCH`. Локально импортированы credentials `Telegram Bot Lead Intake`, `FastAPI Backend X-API-Key`, `OpenRouter API`; в `docker-compose.dev.yml` n8n получает `OPENROUTER_MODEL`, `TELEGRAM_MANAGER_CHAT_ID`, `TELEGRAM_ALERTS_CHAT_ID` и `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`. Экспорт: `n8n/workflows/01-lead-intake-scoring.json`. Живой прогон: `anna@example.com` → `pending_approval`, `ai_score=84`, `ai_rationale`, `manager_message_id=17`, карточка пришла в Telegram; `gmail.com` → `rejected_auto` + ответ клиенту; повторный POST → дубль, ветка остановлена; недоступный сайт (DNS `EAI_AGAIN`) → `enrichment_data={}`, пайплайн продолжился; страница без `<meta description>` обработана без ошибок.
 
 ## Этап 5. n8n Workflow 2 — Manager Decision
 

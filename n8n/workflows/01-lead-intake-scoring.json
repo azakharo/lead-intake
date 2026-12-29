@@ -1,0 +1,1133 @@
+[
+  {
+    "updatedAt": "2026-12-29T07:41:28.166Z",
+    "createdAt": "2026-12-29T07:39:16.599Z",
+    "id": "6R9fn7zaNAmpqWPn",
+    "name": "Lead Intake & Scoring",
+    "description": "Workflow 1: принимает заявки через webhook, валидирует и отсеивает публичные email, обогащает данными сайта, скорит через OpenRouter по rubric ADR-0011 и отправляет карточку менеджеру с inline-кнопками.",
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+      {
+        "id": "f529848a-11a5-4d0d-8c28-4644e1d8f301",
+        "name": "Lead Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2.2,
+        "position": [
+          0,
+          480
+        ],
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "lead-intake",
+          "responseMode": "onReceived",
+          "options": {
+            "responseCode": {
+              "values": {
+                "responseCode": 200
+              }
+            },
+            "responseData": "{\"status\":\"accepted\"}"
+          }
+        },
+        "webhookId": "ad9830cf-2b38-4f67-aa1b-31a6c1640171"
+      },
+      {
+        "id": "cba6a01f-e4c4-4fca-ba35-27a83ac51456",
+        "name": "Normalize and Validate Lead",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          224,
+          480
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const body = $('Lead Webhook').first().json.body ?? {};\nconst PUBLIC_DOMAINS = new Set([\n  'gmail.com','googlemail.com','yandex.ru','yandex.com','ya.ru','mail.ru',\n  'inbox.ru','list.ru','bk.ru','rambler.ru','outlook.com','hotmail.com',\n  'live.com','yahoo.com','icloud.com','me.com','protonmail.com','aol.com'\n]);\nconst trim = (v) => (typeof v === 'string' ? v.trim() : '');\nconst contact_name = trim(body.contact_name);\nconst email = trim(body.email).toLowerCase();\nconst company_name = trim(body.company_name);\nconst raw_request = trim(body.raw_request);\nlet company_domain = trim(body.company_domain).toLowerCase();\nif (!company_domain && email.includes('@')) {\n  company_domain = email.split('@').pop() || '';\n}\ncompany_domain = company_domain\n  .replace(/^https?:\\/\\//, '')\n  .replace(/\\/.*$/, '')\n  .replace(/^www\\./, '');\nconst telegram_user_id =\n  body.telegram_user_id !== undefined && body.telegram_user_id !== null && body.telegram_user_id !== ''\n    ? Number(body.telegram_user_id)\n    : null;\nconst emailValid = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email);\nconst domain = email.includes('@') ? email.split('@').pop() : company_domain;\nconst publicDomain = emailValid && PUBLIC_DOMAINS.has(domain);\nconst requiredOk = Boolean(contact_name && email && company_name && raw_request);\nconst isValid = requiredOk && emailValid && !publicDomain;\nconst rejectionReason = !requiredOk\n  ? 'missing_fields'\n  : !emailValid\n    ? 'invalid_email'\n    : publicDomain\n      ? 'public_email_domain'\n      : null;\nconst canPersist = requiredOk && emailValid;\nreturn [{\n  json: {\n    contact_name, email, company_name, company_domain, raw_request,\n    telegram_user_id, isValid, canPersist, emailValid, publicDomain, rejectionReason\n  }\n}];"
+        }
+      },
+      {
+        "id": "b64f5b50-f97c-4df9-98da-6756dab03c52",
+        "name": "Lead Is Valid?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          448,
+          480
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose"
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.isValid === true }}",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                },
+                "rightValue": ""
+              }
+            ],
+            "combinator": "and"
+          }
+        }
+      },
+      {
+        "id": "7b3dbf4c-206f-4bd8-b372-fcc982f93f6d",
+        "name": "Create Lead",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          672,
+          96
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "http://host.docker.internal:8000/api/v1/leads",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth",
+          "sendBody": true,
+          "contentType": "json",
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ contact_name: $('Normalize and Validate Lead').first().json.contact_name, email: $('Normalize and Validate Lead').first().json.email, company_name: $('Normalize and Validate Lead').first().json.company_name, company_domain: $('Normalize and Validate Lead').first().json.company_domain, raw_request: $('Normalize and Validate Lead').first().json.raw_request, telegram_user_id: $('Normalize and Validate Lead').first().json.telegram_user_id, status: 'new' }) }}",
+          "options": {
+            "timeout": 10000
+          }
+        },
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "backend-api-key",
+            "name": "FastAPI Backend X-API-Key"
+          }
+        },
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 2000
+      },
+      {
+        "id": "dfe2cc23-bd25-4d05-b4e0-7e131ec4294a",
+        "name": "Is Duplicate?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          896,
+          96
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose"
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.duplicate === true }}",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                },
+                "rightValue": ""
+              }
+            ],
+            "combinator": "and"
+          }
+        }
+      },
+      {
+        "id": "978dc1f7-97f1-4688-8015-d6448dcbc851",
+        "name": "Stop Duplicate Lead",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          1120,
+          0
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "18a6d1c3-bdf5-45b5-b868-4f98542dd935",
+        "name": "Fetch Company Site",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          1120,
+          192
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "={{ 'https://' + $('Normalize and Validate Lead').first().json.company_domain }}",
+          "options": {
+            "timeout": 8000,
+            "response": {
+              "response": {
+                "responseFormat": "text",
+                "neverError": true,
+                "outputPropertyName": "data"
+              }
+            }
+          }
+        },
+        "onError": "continueRegularOutput"
+      },
+      {
+        "id": "52c3da8d-8d57-4cc5-9260-f6dcb7bdbaca",
+        "name": "Extract Site Metadata",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1344,
+          192
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const site = $('Fetch Company Site').first().json;\nlet html = typeof site.data === 'string' ? site.data : '';\nif (!html && typeof site.body === 'string') html = site.body;\nconst clean = (value) =>\n  String(value || '')\n    .replace(/\\s+/g, ' ')\n    .replace(/&nbsp;/gi, ' ')\n    .trim()\n    .slice(0, 500);\nlet title = '';\nlet description = '';\nif (html) {\n  const titleMatch = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);\n  if (titleMatch) title = clean(titleMatch[1].replace(/<[^>]+>/g, ''));\n  const descNameFirst = html.match(/<meta[^>]+name=[\"']description[\"'][^>]*content=[\"']([^\"']*)[\"']/i);\n  const descContentFirst = html.match(/<meta[^>]+content=[\"']([^\"']*)[\"'][^>]*name=[\"']description[\"']/i);\n  const descMatch = descNameFirst || descContentFirst;\n  if (descMatch) description = clean(descMatch[1]);\n}\nconst enrichment_data = {};\nif (title) enrichment_data.title = title;\nif (description) enrichment_data.description = description;\nreturn [{ json: { enrichment_data } }];"
+        }
+      },
+      {
+        "id": "0b178412-5495-4240-94d7-3e2399bbe659",
+        "name": "Build Scoring Prompt",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1568,
+          192
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const lead = $('Normalize and Validate Lead').first().json;\nconst enrichment = $('Extract Site Metadata').first().json.enrichment_data || {};\nconst systemPrompt = [\n  'Ты — эксперт по оценке B2B-лидов для DocuParse: API для автоматического распознавания первичных документов (счета, акты, накладные) с загрузкой результатов в учётные системы.',\n  'Оцени заявку по явной rubric из четырёх критериев:',\n  '1. fit — есть ли у компании регулярный поток первичных документов;',\n  '2. объём — заявленное количество документов в месяц;',\n  '3. индустрия — бухгалтерский аутсорсинг, логистика, оптовый ритейл, производство ценятся выше;',\n  '4. зрелость запроса — конкретика задачи, типов документов, объёма и сроков.',\n  'Верни строго один валидный JSON-объект без markdown и пояснений со схемой:',\n  '{\"score\": <целое число 1-100>, \"industry\": \"<строка>\", \"summary\": \"<краткая суть задачи>\", \"rationale\": \"<обоснование оценки на русском по всем четырём критериям>\", \"draft_proposal\": \"<черновик приветственного письма клиенту на русском с рекомендацией тарифа под заявленный объём>\"}'\n].join('\\n');\nconst userPrompt = [\n  'Заявка клиента:',\n  'Контактное лицо: ' + lead.contact_name,\n  'Рабочий email: ' + lead.email,\n  'Компания: ' + lead.company_name,\n  'Домен: ' + lead.company_domain,\n  'Задача: ' + lead.raw_request,\n  'Данные с сайта компании (вспомогательный контекст, может быть пустым): ' + JSON.stringify(enrichment)\n].join('\\n');\nreturn [{ json: { systemPrompt, userPrompt } }];"
+        }
+      },
+      {
+        "id": "6983ed5f-838a-433b-8981-255dd5438a55",
+        "name": "OpenRouter Scoring Attempt 1",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          1792,
+          192
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://openrouter.ai/api/v1/chat/completions",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpBearerAuth",
+          "sendBody": true,
+          "contentType": "json",
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ model: $env.OPENROUTER_MODEL || 'deepseek/deepseek-v4.1-flash-1214', messages: [ { role: 'system', content: $('Build Scoring Prompt').first().json.systemPrompt }, { role: 'user', content: $('Build Scoring Prompt').first().json.userPrompt } ], response_format: { type: 'json_object' }, temperature: 0.2 }) }}",
+          "options": {
+            "timeout": 60000
+          }
+        },
+        "credentials": {
+          "httpBearerAuth": {
+            "id": "openrouter-api",
+            "name": "OpenRouter API"
+          }
+        },
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 3000
+      },
+      {
+        "id": "b4d477a5-faae-4eea-a1e4-fac19b0c9633",
+        "name": "Parse LLM Response 1",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2016,
+          192
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "function fail(error) {\n  return [{ json: { valid: false, error: String(error) } }];\n}\nconst payload = $input.first().json;\nlet content = payload?.choices?.[0]?.message?.content;\nif (typeof content !== 'string' || !content.trim()) {\n  return fail('empty LLM response content');\n}\ncontent = content.trim();\nif (content.startsWith('```')) {\n  content = content.replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\n}\nlet parsed;\ntry {\n  parsed = JSON.parse(content);\n} catch (err) {\n  return fail('invalid JSON: ' + (err && err.message ? err.message : err));\n}\nconst score = Number(parsed.score);\nconst industry = typeof parsed.industry === 'string' ? parsed.industry.trim() : '';\nconst summary = typeof parsed.summary === 'string' ? parsed.summary.trim() : '';\nconst rationale = typeof parsed.rationale === 'string' ? parsed.rationale.trim() : '';\nconst draft_proposal = typeof parsed.draft_proposal === 'string' ? parsed.draft_proposal.trim() : '';\nif (!Number.isInteger(score) || score < 1 || score > 100) {\n  return fail('score must be integer 1-100');\n}\nif (!industry || !summary || !rationale || !draft_proposal) {\n  return fail('missing required string fields');\n}\nreturn [{ json: { valid: true, score, industry, summary, rationale, draft_proposal } }];"
+        }
+      },
+      {
+        "id": "cbe1f367-745b-47b0-aa83-9d74e11b2d31",
+        "name": "Scoring Valid?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          2240,
+          192
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose"
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.valid === true }}",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                },
+                "rightValue": ""
+              }
+            ],
+            "combinator": "and"
+          }
+        }
+      },
+      {
+        "id": "e18d509e-c578-4110-9821-2b60bbcc63f4",
+        "name": "Scoring Ready",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          3136,
+          96
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "8eebd636-c041-44ae-acaa-ce487c8c5113",
+        "name": "Format Manager Card",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          3360,
+          96
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const lead = $('Normalize and Validate Lead').first().json;\nconst ai = $('Scoring Ready').first().json;\nconst esc = (s) => String(s ?? '')\n  .replace(/&/g, '&amp;')\n  .replace(/</g, '&lt;')\n  .replace(/>/g, '&gt;');\nconst lines = [\n  '<b>Новый лид на согласование</b>',\n  '',\n  '<b>Компания:</b> ' + esc(lead.company_name),\n  '<b>Домен:</b> ' + esc(lead.company_domain),\n  '<b>Контакт:</b> ' + esc(lead.contact_name) + ' (' + esc(lead.email) + ')',\n  '<b>Задача:</b> ' + esc(lead.raw_request),\n  '',\n  '<b>Индустрия:</b> ' + esc(ai.industry),\n  '<b>Score:</b> ' + esc(ai.score) + '/100',\n  '<b>Обоснование:</b> ' + esc(ai.rationale),\n  '<b>Выжимка:</b> ' + esc(ai.summary),\n  '',\n  '<b>Черновик КП:</b>',\n  esc(ai.draft_proposal)\n];\nreturn [{ json: { cardText: lines.join('\\n') } }];"
+        }
+      },
+      {
+        "id": "2c345ded-6802-4d65-9943-f1827517fd11",
+        "name": "Send Manager Card",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          3584,
+          96
+        ],
+        "parameters": {
+          "resource": "message",
+          "operation": "sendMessage",
+          "chatId": "={{ $env.TELEGRAM_MANAGER_CHAT_ID }}",
+          "text": "={{ $json.cardText }}",
+          "replyMarkup": "inlineKeyboard",
+          "inlineKeyboard": {
+            "rows": [
+              {
+                "row": {
+                  "buttons": [
+                    {
+                      "text": "✅ Одобрить",
+                      "additionalFields": {
+                        "callback_data": "={{ 'approve:' + $('Create Lead').first().json.id }}"
+                      }
+                    },
+                    {
+                      "text": "❌ Отклонить",
+                      "additionalFields": {
+                        "callback_data": "={{ 'reject:' + $('Create Lead').first().json.id }}"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "additionalFields": {
+            "parse_mode": "HTML",
+            "appendAttribution": false
+          }
+        },
+        "credentials": {
+          "telegramApi": {
+            "id": "tg-bot-cred",
+            "name": "Telegram Bot Lead Intake"
+          }
+        },
+        "webhookId": "5d0aca4e-279e-49c7-a4fa-a64d6197471b"
+      },
+      {
+        "id": "ede5a6d2-d4c0-42fc-aa03-d36ad1e09134",
+        "name": "Save Scoring and Manager Message",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          3808,
+          96
+        ],
+        "parameters": {
+          "method": "PATCH",
+          "url": "={{ 'http://host.docker.internal:8000/api/v1/leads/' + $('Create Lead').first().json.id }}",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth",
+          "sendBody": true,
+          "contentType": "json",
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ enrichment_data: $('Extract Site Metadata').first().json.enrichment_data, ai_score: $('Scoring Ready').first().json.score, ai_summary: $('Scoring Ready').first().json.summary, ai_rationale: $('Scoring Ready').first().json.rationale, draft_proposal: $('Scoring Ready').first().json.draft_proposal, manager_message_id: $json.result?.message_id }) }}",
+          "options": {
+            "timeout": 10000
+          }
+        },
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "backend-api-key",
+            "name": "FastAPI Backend X-API-Key"
+          }
+        },
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 2000
+      },
+      {
+        "id": "b1b2db0a-56bd-4a20-a89c-8ded873116a7",
+        "name": "OpenRouter Scoring Attempt 2",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          2464,
+          272
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://openrouter.ai/api/v1/chat/completions",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpBearerAuth",
+          "sendBody": true,
+          "contentType": "json",
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ model: $env.OPENROUTER_MODEL || 'deepseek/deepseek-v4.1-flash-1214', messages: [ { role: 'system', content: $('Build Scoring Prompt').first().json.systemPrompt }, { role: 'user', content: $('Build Scoring Prompt').first().json.userPrompt + '\\n\\nПредыдущий ответ был невалидным JSON или не прошёл проверку схемы. Верни строго один валидный JSON-объект по схеме.' } ], response_format: { type: 'json_object' }, temperature: 0 }) }}",
+          "options": {
+            "timeout": 60000
+          }
+        },
+        "credentials": {
+          "httpBearerAuth": {
+            "id": "openrouter-api",
+            "name": "OpenRouter API"
+          }
+        },
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 3000
+      },
+      {
+        "id": "5466e129-9f3c-466f-9251-be0d41a74d92",
+        "name": "Parse LLM Response 2",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2688,
+          272
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "function fail(error) {\n  return [{ json: { valid: false, error: String(error) } }];\n}\nconst payload = $input.first().json;\nlet content = payload?.choices?.[0]?.message?.content;\nif (typeof content !== 'string' || !content.trim()) {\n  return fail('empty LLM response content');\n}\ncontent = content.trim();\nif (content.startsWith('```')) {\n  content = content.replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\n}\nlet parsed;\ntry {\n  parsed = JSON.parse(content);\n} catch (err) {\n  return fail('invalid JSON: ' + (err && err.message ? err.message : err));\n}\nconst score = Number(parsed.score);\nconst industry = typeof parsed.industry === 'string' ? parsed.industry.trim() : '';\nconst summary = typeof parsed.summary === 'string' ? parsed.summary.trim() : '';\nconst rationale = typeof parsed.rationale === 'string' ? parsed.rationale.trim() : '';\nconst draft_proposal = typeof parsed.draft_proposal === 'string' ? parsed.draft_proposal.trim() : '';\nif (!Number.isInteger(score) || score < 1 || score > 100) {\n  return fail('score must be integer 1-100');\n}\nif (!industry || !summary || !rationale || !draft_proposal) {\n  return fail('missing required string fields');\n}\nreturn [{ json: { valid: true, score, industry, summary, rationale, draft_proposal } }];"
+        }
+      },
+      {
+        "id": "9305e429-218e-406e-9f77-32cd5be58f3b",
+        "name": "Scoring Valid After Retry?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          2912,
+          272
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose"
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.valid === true }}",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                },
+                "rightValue": ""
+              }
+            ],
+            "combinator": "and"
+          }
+        }
+      },
+      {
+        "id": "cb4e3727-5716-4471-bfc4-eccdb988434d",
+        "name": "Fail Invalid Scoring",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          3136,
+          320
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const error = $('Parse LLM Response 2').first().json.error || 'unknown error';\nthrow new Error('OpenRouter returned invalid scoring JSON after 2 attempts: ' + error);"
+        }
+      },
+      {
+        "id": "9371ce58-14c5-4643-ba7f-d96de130b48e",
+        "name": "Can Persist Rejected Lead?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          672,
+          672
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose"
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.canPersist === true }}",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                },
+                "rightValue": ""
+              }
+            ],
+            "combinator": "and"
+          }
+        }
+      },
+      {
+        "id": "f428b237-32d4-4de4-80fb-9df51088bb8c",
+        "name": "Create Rejected Auto Lead",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          896,
+          480
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "http://host.docker.internal:8000/api/v1/leads",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth",
+          "sendBody": true,
+          "contentType": "json",
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ contact_name: $('Normalize and Validate Lead').first().json.contact_name, email: $('Normalize and Validate Lead').first().json.email, company_name: $('Normalize and Validate Lead').first().json.company_name, company_domain: $('Normalize and Validate Lead').first().json.company_domain, raw_request: $('Normalize and Validate Lead').first().json.raw_request, telegram_user_id: $('Normalize and Validate Lead').first().json.telegram_user_id, status: 'rejected_auto' }) }}",
+          "options": {
+            "timeout": 10000
+          }
+        },
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "backend-api-key",
+            "name": "FastAPI Backend X-API-Key"
+          }
+        },
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 2000
+      },
+      {
+        "id": "1615fac2-b9c0-468c-adf2-bdf7af1ed28e",
+        "name": "Is Rejected Duplicate?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          1120,
+          480
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose"
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.duplicate === true }}",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                },
+                "rightValue": ""
+              }
+            ],
+            "combinator": "and"
+          }
+        }
+      },
+      {
+        "id": "63aeb430-f85e-4f09-8354-dac29812ca91",
+        "name": "Stop Duplicate Rejected Lead",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          1344,
+          384
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "7aa2ee73-f94d-4f48-9c92-84b4e096c9c4",
+        "name": "Has Telegram User (Rejected)?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          1344,
+          576
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose"
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $('Normalize and Validate Lead').first().json.telegram_user_id !== null }}",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                },
+                "rightValue": ""
+              }
+            ],
+            "combinator": "and"
+          }
+        }
+      },
+      {
+        "id": "ae244c5f-e166-4bcc-9405-dd47580118b6",
+        "name": "Send Corporate Email Request",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          1568,
+          480
+        ],
+        "parameters": {
+          "resource": "message",
+          "operation": "sendMessage",
+          "chatId": "={{ $('Normalize and Validate Lead').first().json.telegram_user_id }}",
+          "text": "Спасибо за заявку! Для рассмотрения укажите, пожалуйста, рабочий email на корпоративном домене компании и отправьте заявку заново через /start.",
+          "additionalFields": {
+            "appendAttribution": false
+          }
+        },
+        "credentials": {
+          "telegramApi": {
+            "id": "tg-bot-cred",
+            "name": "Telegram Bot Lead Intake"
+          }
+        },
+        "onError": "continueRegularOutput",
+        "webhookId": "c0ff38c0-2592-4648-9489-f8c26cb3baa3"
+      },
+      {
+        "id": "94a75774-45a0-46d4-a601-317792c63ea3",
+        "name": "Stop Rejected Without Telegram",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          1568,
+          672
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "dadd2c41-1f26-45e0-85ac-b53e38937585",
+        "name": "Has Telegram User (Invalid)?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          896,
+          768
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose"
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $('Normalize and Validate Lead').first().json.telegram_user_id !== null }}",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                },
+                "rightValue": ""
+              }
+            ],
+            "combinator": "and"
+          }
+        }
+      },
+      {
+        "id": "49d6f28a-5952-472d-b591-985964fd7c9b",
+        "name": "Send Invalid Lead Reply",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          1120,
+          672
+        ],
+        "parameters": {
+          "resource": "message",
+          "operation": "sendMessage",
+          "chatId": "={{ $('Normalize and Validate Lead').first().json.telegram_user_id }}",
+          "text": "Не удалось принять заявку: проверьте имя, рабочий email, название компании и описание задачи. Укажите корпоративную почту и отправьте заявку заново через /start.",
+          "additionalFields": {
+            "appendAttribution": false
+          }
+        },
+        "credentials": {
+          "telegramApi": {
+            "id": "tg-bot-cred",
+            "name": "Telegram Bot Lead Intake"
+          }
+        },
+        "onError": "continueRegularOutput",
+        "webhookId": "77c80fa6-eb27-4bd2-9835-1963dddd9ad7"
+      },
+      {
+        "id": "c773236c-f368-42da-8ae3-0e2e460ee2d1",
+        "name": "Stop Invalid Without Telegram",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          1120,
+          864
+        ],
+        "parameters": {}
+      }
+    ],
+    "connections": {
+      "Lead Webhook": {
+        "main": [
+          [
+            {
+              "node": "Normalize and Validate Lead",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Normalize and Validate Lead": {
+        "main": [
+          [
+            {
+              "node": "Lead Is Valid?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Lead Is Valid?": {
+        "main": [
+          [
+            {
+              "node": "Create Lead",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Can Persist Rejected Lead?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Create Lead": {
+        "main": [
+          [
+            {
+              "node": "Is Duplicate?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Is Duplicate?": {
+        "main": [
+          [
+            {
+              "node": "Stop Duplicate Lead",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Fetch Company Site",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Fetch Company Site": {
+        "main": [
+          [
+            {
+              "node": "Extract Site Metadata",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Extract Site Metadata": {
+        "main": [
+          [
+            {
+              "node": "Build Scoring Prompt",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Scoring Prompt": {
+        "main": [
+          [
+            {
+              "node": "OpenRouter Scoring Attempt 1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "OpenRouter Scoring Attempt 1": {
+        "main": [
+          [
+            {
+              "node": "Parse LLM Response 1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Parse LLM Response 1": {
+        "main": [
+          [
+            {
+              "node": "Scoring Valid?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Scoring Valid?": {
+        "main": [
+          [
+            {
+              "node": "Scoring Ready",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "OpenRouter Scoring Attempt 2",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Scoring Ready": {
+        "main": [
+          [
+            {
+              "node": "Format Manager Card",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Format Manager Card": {
+        "main": [
+          [
+            {
+              "node": "Send Manager Card",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Send Manager Card": {
+        "main": [
+          [
+            {
+              "node": "Save Scoring and Manager Message",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "OpenRouter Scoring Attempt 2": {
+        "main": [
+          [
+            {
+              "node": "Parse LLM Response 2",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Parse LLM Response 2": {
+        "main": [
+          [
+            {
+              "node": "Scoring Valid After Retry?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Scoring Valid After Retry?": {
+        "main": [
+          [
+            {
+              "node": "Scoring Ready",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Fail Invalid Scoring",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Can Persist Rejected Lead?": {
+        "main": [
+          [
+            {
+              "node": "Create Rejected Auto Lead",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Has Telegram User (Invalid)?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Create Rejected Auto Lead": {
+        "main": [
+          [
+            {
+              "node": "Is Rejected Duplicate?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Is Rejected Duplicate?": {
+        "main": [
+          [
+            {
+              "node": "Stop Duplicate Rejected Lead",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Has Telegram User (Rejected)?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Has Telegram User (Rejected)?": {
+        "main": [
+          [
+            {
+              "node": "Send Corporate Email Request",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Stop Rejected Without Telegram",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Has Telegram User (Invalid)?": {
+        "main": [
+          [
+            {
+              "node": "Send Invalid Lead Reply",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Stop Invalid Without Telegram",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "availableInMCP": true
+    },
+    "staticData": null,
+    "meta": {
+      "aiBuilderAssisted": true,
+      "builderVariant": "mcp"
+    },
+    "nodeGroups": [
+      {
+        "id": "949f2b9d-1295-4c03-bf95-761d0c10c06d",
+        "name": "Dedup & Enrichment",
+        "nodeIds": [
+          "dfe2cc23-bd25-4d05-b4e0-7e131ec4294a",
+          "978dc1f7-97f1-4688-8015-d6448dcbc851",
+          "18a6d1c3-bdf5-45b5-b868-4f98542dd935",
+          "52c3da8d-8d57-4cc5-9260-f6dcb7bdbaca",
+          "0b178412-5495-4240-94d7-3e2399bbe659"
+        ],
+        "description": "Проверка дубля и парсинг title/meta description сайта (fail-soft) для промпта."
+      },
+      {
+        "id": "f2ada2dd-c41d-44bd-b4fe-638f1c2e4e93",
+        "name": "AI Scoring",
+        "nodeIds": [
+          "6983ed5f-838a-433b-8981-255dd5438a55",
+          "b4d477a5-faae-4eea-a1e4-fac19b0c9633",
+          "cbe1f367-745b-47b0-aa83-9d74e11b2d31",
+          "b1b2db0a-56bd-4a20-a89c-8ded873116a7",
+          "5466e129-9f3c-466f-9251-be0d41a74d92",
+          "9305e429-218e-406e-9f77-32cd5be58f3b",
+          "cb4e3727-5716-4471-bfc4-eccdb988434d",
+          "e18d509e-c578-4110-9821-2b60bbcc63f4"
+        ],
+        "description": "OpenRouter по rubric ADR-0011, проверка JSON и повторная попытка при невалидном ответе."
+      },
+      {
+        "id": "3cbf977e-86fd-4b5e-b363-80b968f3e315",
+        "name": "Manager Approval",
+        "nodeIds": [
+          "8eebd636-c041-44ae-acaa-ce487c8c5113",
+          "2c345ded-6802-4d65-9943-f1827517fd11",
+          "ede5a6d2-d4c0-42fc-aa03-d36ad1e09134"
+        ],
+        "description": "Карточка лида со score и rationale, отправка менеджеру и сохранение message_id."
+      },
+      {
+        "id": "82e86b4a-915a-4f0a-9be3-c6909284cb61",
+        "name": "Validation & Rejection",
+        "nodeIds": [
+          "cba6a01f-e4c4-4fca-ba35-27a83ac51456",
+          "b64f5b50-f97c-4df9-98da-6756dab03c52",
+          "7b3dbf4c-206f-4bd8-b372-fcc982f93f6d",
+          "9371ce58-14c5-4643-ba7f-d96de130b48e",
+          "f428b237-32d4-4de4-80fb-9df51088bb8c",
+          "1615fac2-b9c0-468c-adf2-bdf7af1ed28e",
+          "63aeb430-f85e-4f09-8354-dac29812ca91",
+          "7aa2ee73-f94d-4f48-9c92-84b4e096c9c4",
+          "ae244c5f-e166-4bcc-9405-dd47580118b6",
+          "94a75774-45a0-46d4-a601-317792c63ea3",
+          "dadd2c41-1f26-45e0-85ac-b53e38937585",
+          "49d6f28a-5952-472d-b591-985964fd7c9b",
+          "c773236c-f368-42da-8ae3-0e2e460ee2d1"
+        ],
+        "description": "Нормализация полей, отсев публичных email в rejected_auto и остановка дублей."
+      }
+    ],
+    "pinData": null,
+    "versionId": "ed4f8218-3da2-46c1-a9a8-32467125b804",
+    "activeVersionId": "ed4f8218-3da2-46c1-a9a8-32467125b804",
+    "versionCounter": 1,
+    "triggerCount": 1,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-29T07:39:16.610Z",
+        "createdAt": "2026-12-29T07:39:16.610Z",
+        "role": "workflow:owner",
+        "workflowId": "6R9fn7zaNAmpqWPn",
+        "projectId": "62faerOyqtgVnCuX",
+        "project": {
+          "updatedAt": "2026-12-27T04:40:30.636Z",
+          "createdAt": "2026-12-26T14:58:28.271Z",
+          "id": "62faerOyqtgVnCuX",
+          "name": "Alexey Zakharov <zangular@yandex.ru>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "80ec99f2-04de-4d2a-b173-6226b7df7950"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": "Updated workflow",
+      "description": "Updated workflow"
+    }
+  }
+]

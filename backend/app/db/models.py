@@ -35,6 +35,7 @@ class Lead(Base):
     )
     ai_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     ai_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ai_rationale: Mapped[str | None] = mapped_column(Text, nullable=True)
     draft_proposal: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[LeadStatus] = mapped_column(
         Enum(

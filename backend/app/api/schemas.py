@@ -92,6 +92,7 @@ class LeadUpdate(BaseModel):
                     },
                     "ai_score": 85,
                     "ai_summary": "Нужна автоматизация обработки заявок",
+                    "ai_rationale": "Логистика, 400 документов/мес, конкретная задача",
                     "draft_proposal": "Здравствуйте, Иван! ...",
                     "manager_message_id": 555,
                 }
@@ -110,6 +111,10 @@ class LeadUpdate(BaseModel):
         description="Оценка потенциала сделки (1-100)",
     )
     ai_summary: str | None = Field(default=None, description="Краткая суть задачи")
+    ai_rationale: str | None = Field(
+        default=None,
+        description="Обоснование оценки по критериям rubric (ADR-0011)",
+    )
     draft_proposal: str | None = Field(
         default=None,
         description="Черновик приветственного письма / КП",
@@ -119,7 +124,7 @@ class LeadUpdate(BaseModel):
         description="ID карточки лида в чате менеджера для последующего редактирования",
     )
 
-    @field_validator("ai_summary", "draft_proposal", mode="before")
+    @field_validator("ai_summary", "ai_rationale", "draft_proposal", mode="before")
     @classmethod
     def strip_optional_text(cls, value: object) -> object:
         if isinstance(value, str):
@@ -149,6 +154,7 @@ class LeadRead(BaseModel):
     enrichment_data: dict[str, object] | None
     ai_score: int | None
     ai_summary: str | None
+    ai_rationale: str | None
     draft_proposal: str | None
     status: LeadStatus
     created_at: datetime

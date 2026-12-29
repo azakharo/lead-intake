@@ -151,6 +151,7 @@ def test_patch_lead(auth_client: TestClient, lead_payload: dict[str, object]) ->
         "enrichment_data": {"title": "Acme CRM", "description": "Automation"},
         "ai_score": 85,
         "ai_summary": "Needs CRM automation",
+        "ai_rationale": "Logistics, 400 docs/month",
         "draft_proposal": "Hello Ivan...",
         "manager_message_id": 555,
     }
@@ -161,6 +162,7 @@ def test_patch_lead(auth_client: TestClient, lead_payload: dict[str, object]) ->
     assert body["enrichment_data"] == update["enrichment_data"]
     assert body["ai_score"] == 85
     assert body["ai_summary"] == update["ai_summary"]
+    assert body["ai_rationale"] == update["ai_rationale"]
     assert body["draft_proposal"] == update["draft_proposal"]
     assert body["manager_message_id"] == 555
 
