@@ -1,6 +1,6 @@
 [
   {
-    "updatedAt": "2026-12-30T11:19:30.412Z",
+    "updatedAt": "2026-12-30T15:55:15.375Z",
     "createdAt": "2026-12-30T09:17:50.098Z",
     "id": "WjXelSRIb7oO6xVu",
     "name": "Manager Decision & Onboarding",
@@ -114,7 +114,7 @@
         ],
         "parameters": {
           "method": "POST",
-          "url": "={{ 'http://host.docker.internal:8000/api/v1/leads/' + $('Parse Decision Callback').first().json.lead_id + '/decision' }}",
+          "url": "={{ $env.BACKEND_API_URL + '/api/v1/leads/' + $('Parse Decision Callback').first().json.lead_id + '/decision' }}",
           "authentication": "genericCredentialType",
           "genericAuthType": "httpHeaderAuth",
           "sendBody": true,
@@ -600,9 +600,9 @@
       }
     ],
     "pinData": null,
-    "versionId": "49fab648-6a71-4b2a-8d2a-199aa17e39f8",
-    "activeVersionId": "49fab648-6a71-4b2a-8d2a-199aa17e39f8",
-    "versionCounter": 5,
+    "versionId": "2b5c17dc-289f-4677-bbfa-67777efcd34f",
+    "activeVersionId": "2b5c17dc-289f-4677-bbfa-67777efcd34f",
+    "versionCounter": 6,
     "triggerCount": 1,
     "sourceWorkflowId": null,
     "tags": [],
@@ -627,8 +627,8 @@
       }
     ],
     "versionMetadata": {
-      "name": "Manager nodes via manager bot",
-      "description": "Trigger, Answer Callback Query and both Edit Manager Card nodes switched to credential Telegram Manager Bot (ADR-0012). Send Client Onboarding stays on the client bot credential."
+      "name": "Updated Send Manager Decision",
+      "description": "Updated nodes: Send Manager Decision"
     }
   }
 ]

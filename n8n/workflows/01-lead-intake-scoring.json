@@ -1,6 +1,6 @@
 [
   {
-    "updatedAt": "2026-12-30T11:19:34.001Z",
+    "updatedAt": "2026-12-30T15:55:15.107Z",
     "createdAt": "2026-12-29T07:39:16.599Z",
     "id": "6R9fn7zaNAmpqWPn",
     "name": "Lead Intake & Scoring",
@@ -86,7 +86,7 @@
       {
         "parameters": {
           "method": "POST",
-          "url": "http://host.docker.internal:8000/api/v1/leads",
+          "url": "={{ $env.BACKEND_API_URL + '/api/v1/leads' }}",
           "authentication": "genericCredentialType",
           "genericAuthType": "httpHeaderAuth",
           "sendBody": true,
@@ -259,7 +259,7 @@
       {
         "parameters": {
           "method": "PATCH",
-          "url": "={{ 'http://host.docker.internal:8000/api/v1/leads/' + $('Create Lead').first().json.id }}",
+          "url": "={{ $env.BACKEND_API_URL + '/api/v1/leads/' + $('Create Lead').first().json.id }}",
           "authentication": "genericCredentialType",
           "genericAuthType": "httpHeaderAuth",
           "sendBody": true,
@@ -323,7 +323,7 @@
       {
         "parameters": {
           "method": "POST",
-          "url": "http://host.docker.internal:8000/api/v1/leads",
+          "url": "={{ $env.BACKEND_API_URL + '/api/v1/leads' }}",
           "authentication": "genericCredentialType",
           "genericAuthType": "httpHeaderAuth",
           "sendBody": true,
@@ -901,9 +901,9 @@
       }
     ],
     "pinData": {},
-    "versionId": "8d73f5a3-0e55-4ab7-a562-006f920d2595",
-    "activeVersionId": "8d73f5a3-0e55-4ab7-a562-006f920d2595",
-    "versionCounter": 7,
+    "versionId": "eda92351-b8b2-4256-8be7-75d6b99d16de",
+    "activeVersionId": "eda92351-b8b2-4256-8be7-75d6b99d16de",
+    "versionCounter": 8,
     "triggerCount": 1,
     "sourceWorkflowId": null,
     "tags": [],
@@ -928,8 +928,8 @@
       }
     ],
     "versionMetadata": {
-      "name": "Manager card via manager bot",
-      "description": "Send Manager Card switched to credential Telegram Manager Bot (ADR-0012): webhook Telegram Trigger and aiogram long polling cannot share one bot token. Client-facing nodes stay on the client bot."
+      "name": "Updated Create Lead, Save Scoring and Manager Message, Create Rejected Auto Lead",
+      "description": "Updated nodes: Create Lead, Save Scoring and Manager Message, Create Rejected Auto Lead"
     }
   }
 ]

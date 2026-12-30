@@ -21,3 +21,4 @@
 | 0010 | Авторизация n8n → FastAPI — статический `X-API-Key`              | Accepted |
 | 0011 | LLM-скоринг по явной rubric + `rationale` в ответе              | Accepted |
 | 0012 | Manager-флоу — отдельный Telegram-бот                           | Accepted |
+| 0013 | Production VPS — за пределами РФ                                 | Accepted |

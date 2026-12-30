@@ -86,11 +86,13 @@
 
 ## Этап 7. Production-топология
 
-- [ ] `backend/Dockerfile` (uv, multi-stage), `bot/Dockerfile`
-- [ ] `docker-compose.yml`: `n8n`, `fastapi-backend`, `postgres`, `bot`; сеть `backend-net`, без наружных портов БД и API; healthchecks; конфигурация через `.env` (ADR-0009)
-- [ ] Импорт workflows в n8n production, перенос credentials через `N8N_ENCRYPTION_KEY`
+- [x] `backend/Dockerfile` (uv, multi-stage), `bot/Dockerfile`
+- [x] `docker-compose.yml`: `n8n`, `fastapi-backend`, `postgres`, `bot`; сеть `backend-net`, без наружных портов БД и API; healthchecks; конфигурация через `.env` (ADR-0009); терминация TLS — Caddy (ADR-0013)
+- [x] Импорт workflows в n8n production, перенос credentials через `N8N_ENCRYPTION_KEY`
+- [x] `.env.production` (секреты, в Git не входит) + `.env.production.example` (шаблон); `BACKEND_API_URL` в 4 HTTP-нодах W1/W2 переведён на `$env`-выражение (dev: `host.docker.internal`, prod: `fastapi-backend`)
+- [x] Инструкция деплоя: `doc/deploy-production.md`; решение по размещению — ADR-0013
 
-**Проверка:** `docker compose up` на VPS, сквозной прогон заявки.
+**Проверка:** `docker compose up` на VPS, сквозной прогон заявки. — **Локальная репетиция 30.12.2026** (VPS ещё не куплен): образы `lead_intake-backend`/`lead_intake-bot` собраны (uv, Python 3.15.3, multi-stage, non-root); `docker compose --env-file .env.production -f docker-compose.yml config -q` чисто; полный стек поднят отдельным compose-проектом (`-p lead_intake_prod`): все сервисы healthy, alembic-миграция применена автоматически при старте backend, бот в контейнере опрашивает Telegram без конфликтов (409 нет). Импорт в fresh n8n: 4 credentials (dev export, тот же `N8N_ENCRYPTION_KEY`) + 3 workflows (`n8n import:workflow`, `n8n update:workflow --active=true`). Сквозной прогон: заявка `prodtest10@prod-stack-test2-2026.ru` → `pending_approval`, `ai_score=62`, `manager_message_id=23`, карточка доставлена; URL-выражения `$env.BACKEND_API_URL` (`http://fastapi-backend:8000`) работают во всех нодах. Error Workflow в prod-стеке проверен реальным падением (транзиентный сбой VPN на host → `Score Lead` упал) — алерт доставлен в Telegram. Dev-экземпляр n8n: та же параметризация опубликована и проверена живыми прогонами W1 (score 68, PATCH, карточка) и W2 (approve → `approved`); JSON переэкспортированы в `n8n/workflows/` (diff — только 4 URL + метаданные версий). Осталось на VPS: домен + `N8N_DOMAIN`, публичный HTTPS, живой клик по inline-кнопке (Telegram Trigger активируется только там), сквозной прогон — по инструкции `doc/deploy-production.md`.
 
 ## Этап 8. Финальная проверка и документация
 
