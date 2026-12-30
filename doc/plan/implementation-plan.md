@@ -63,15 +63,15 @@
 
 ## Этап 5. n8n Workflow 2 — Manager Decision
 
-- [ ] Telegram Trigger на callback query
-- [ ] Code Node: парсинг `lead_id` и `action` из `callback_data`
-- [ ] `POST /api/v1/leads/{id}/decision`
-- [ ] Approve: приветствие клиенту в Telegram (через `telegram_user_id`), `editMessageText` карточки менеджера — кнопки прочь, статус `✅ Одобрено`
-- [ ] Reject: карточка `❌ Отклонено`, статус `rejected` в БД
-- [ ] Повторное нажатие → 409 от FastAPI, сообщение не меняется
-- [ ] Экспорт JSON в `n8n/workflows/`
+- [x] Telegram Trigger на callback query
+- [x] Code Node: парсинг `lead_id` и `action` из `callback_data`
+- [x] `POST /api/v1/leads/{id}/decision`
+- [x] Approve: приветствие клиенту в Telegram (через `telegram_user_id`), `editMessageText` карточки менеджера — кнопки прочь, статус `✅ Одобрено`
+- [x] Reject: карточка `❌ Отклонено`, статус `rejected` в БД
+- [x] Повторное нажатие → 409 от FastAPI, сообщение не меняется
+- [x] Экспорт JSON в `n8n/workflows/`
 
-**Проверка:** оба сценария вручную; повторный клик безопасен.
+**Проверка:** оба сценария вручную; повторный клик безопасен. — **Выполнено 30.12.2026:** workflow `Manager Decision & Onboarding` (id `WjXelSRIb7oO6xVu`, 16 нод, 4 группы: `Decision Intake`, `Backend Decision`, `Approve Onboarding`, `Rejection Outcome`). `Telegram Trigger` на `callback_query` → Code-парсинг `approve|reject:<uuid>` (невалидный callback уходит в `Ignore Foreign Callback`) → `Answer Callback Query` → `POST /api/v1/leads/{id}/decision` с `X-API-Key` (credential `FastAPI Backend X-API-Key`), `fullResponse + neverError`; `409` (повторный клик) останавливает ветку в `Stop Conflict Decision` без правки карточки; не-2xx бросает ошибку. Approve: `editMessageText` карточки менеджера без кнопок (`replyMarkup: none`) со статусом `✅ Одобрено`, затем при наличии `telegram_user_id` отправка клиенту приветствия с `draft_proposal` и `onboarding_api_key` (HTML, `onError: continueRegularOutput`); Reject: `editMessageText` со статусом `❌ Отклонено`. На Telegram-нодах правки/отправки включён per-node retry (3 попытки, 2 с). Живой прогон через `test_workflow` с payload `callback_query` (реальные вызовы Telegram API): approve `41808530-a5b6-4f25-8895-939caa81c694` (execution 23) → `status=approved`, `onboarding_api_key` выдан, карточка message 36 отредактирована (`✅ Одобрено`), клиенту отправлено сообщение 38 с КП и ключом; reject `b6add330-85b0-418a-b35f-8419491d0e56` (execution 24) → `status=rejected`, карточка message 37 отредактирована (`❌ Отклонено`), клиенту ничего не отправлено; повторный клик по одобренному лиду (execution 25) → HTTP `409` `Lead already has terminal status 'approved'`, `Decision Accepted?` false, `Edit Manager Card Approved` не выполнен; повторный клик по отклонённому (execution 26) → `409`, ветка остановлена. Экспорт: `n8n/workflows/02-manager-decision.json` (workflow опубликован, active). Примечание: локально `WEBHOOK_URL=http://localhost:5678` не является публичным HTTPS, поэтому n8n пишет `Workflow partially published; some triggers failed to activate` — Telegram Trigger заработает после публикации на VPS с HTTPS (Этап 7); проверка выполнена через ручной запуск с реальным payload callback query.
 
 ## Этап 6. n8n Workflow 3 — Global Error Handler
 

@@ -1,0 +1,633 @@
+[
+  {
+    "updatedAt": "2026-12-30T09:27:19.085Z",
+    "createdAt": "2026-12-30T09:17:50.098Z",
+    "id": "WjXelSRIb7oO6xVu",
+    "name": "Manager Decision & Onboarding",
+    "description": "Workflow 2: обрабатывает решение менеджера по inline-кнопкам (approve/reject), фиксирует статус в FastAPI (409 защищает от повторных кликов), отправляет клиенту приветствие с тестовым API-ключом и обновляет карточку менеджера без кнопок.",
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+      {
+        "id": "bc18d51b-4c72-4f0c-a2d0-c3545baa4b14",
+        "name": "Manager Callback Trigger",
+        "type": "n8n-nodes-base.telegramTrigger",
+        "typeVersion": 1.5,
+        "position": [
+          0,
+          192
+        ],
+        "parameters": {
+          "updates": [
+            "callback_query"
+          ]
+        },
+        "credentials": {
+          "telegramApi": {
+            "id": "tg-bot-cred",
+            "name": "Telegram Bot Lead Intake"
+          }
+        },
+        "webhookId": "21bd8c7e-23f9-42e1-a5ea-f101076b893b"
+      },
+      {
+        "id": "0e3ba1e5-de2b-47e4-aec8-c5cd2dd7b4cd",
+        "name": "Parse Decision Callback",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          272,
+          416
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const update = $input.first().json;\nconst cb = update.callback_query ?? update;\nconst data = typeof cb.data === 'string' ? cb.data : '';\nconst match = data.match(/^(approve|reject):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);\nconst message = cb.message ?? {};\nconst chat = message.chat ?? {};\nreturn [{ json: {\n  valid: Boolean(match),\n  action: match ? match[1] : null,\n  lead_id: match ? match[2] : null,\n  callbackQueryId: cb.id ?? '',\n  managerChatId: chat.id ?? null,\n  managerMessageId: message.message_id ?? null,\n  managerMessageText: typeof message.text === 'string' ? message.text : '',\n  callbackData: data\n} }];"
+        }
+      },
+      {
+        "id": "07936fa5-9daf-478b-aade-17731d205dca",
+        "name": "Valid Callback?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          496,
+          416
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 4
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.valid === true }}",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                },
+                "rightValue": "",
+                "id": "valid-callback-cond"
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "deb02031-569e-4fdf-8713-cbed3ef64f28",
+        "name": "Answer Callback Query",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          720,
+          320
+        ],
+        "parameters": {
+          "resource": "callback",
+          "operation": "answerQuery",
+          "queryId": "={{ $('Parse Decision Callback').first().json.callbackQueryId }}",
+          "additionalFields": {}
+        },
+        "credentials": {
+          "telegramApi": {
+            "id": "tg-bot-cred",
+            "name": "Telegram Bot Lead Intake"
+          }
+        },
+        "onError": "continueRegularOutput",
+        "webhookId": "0170d26e-0235-4e49-bf7d-cf4e5c69d87c"
+      },
+      {
+        "id": "af19bd98-8057-4886-92fe-4ed669ff5751",
+        "name": "Send Manager Decision",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          800,
+          320
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "={{ 'http://host.docker.internal:8000/api/v1/leads/' + $('Parse Decision Callback').first().json.lead_id + '/decision' }}",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ action: $('Parse Decision Callback').first().json.action }) }}",
+          "options": {
+            "timeout": 10000,
+            "response": {
+              "response": {
+                "fullResponse": true,
+                "neverError": true
+              }
+            }
+          }
+        },
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 2000,
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "backend-api-key",
+            "name": "FastAPI Backend X-API-Key"
+          }
+        }
+      },
+      {
+        "id": "07fa4d40-4a06-4a61-a457-fbd2712f0d4b",
+        "name": "Check Decision Result",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1024,
+          320
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const resp = $('Send Manager Decision').first().json;\nconst statusCode = resp.statusCode ?? resp.status ?? 0;\nconst body = resp.body ?? resp;\nconst parsed = $('Parse Decision Callback').first().json;\nif (statusCode === 409) {\n  return [{ json: { statusCode, accepted: false, conflict: true, action: parsed.action, lead: null } }];\n}\nif (statusCode < 200 || statusCode >= 300) {\n  const detail = body && (body.detail || body.error || body.message);\n  throw new Error('Decision API failed with status ' + statusCode + (detail ? ': ' + JSON.stringify(detail) : ''));\n}\nreturn [{ json: { statusCode, accepted: true, conflict: false, action: parsed.action, lead: body } }];"
+        }
+      },
+      {
+        "id": "bb0288d0-09d7-463d-bc33-6896a5fa1f80",
+        "name": "Decision Accepted?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          1248,
+          320
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 4
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.accepted === true }}",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                },
+                "rightValue": "",
+                "id": "decision-accepted-cond"
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "2d68f98f-2fd0-4ebc-9002-d404b7f738f8",
+        "name": "Is Approve?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          1280,
+          96
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 4
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.action === 'approve' }}",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                },
+                "rightValue": "",
+                "id": "is-approve-cond"
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "eaafa1f2-f4dc-4c7b-ac9e-ac9329c23e9d",
+        "name": "Edit Manager Card Approved",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          1552,
+          224
+        ],
+        "parameters": {
+          "resource": "message",
+          "operation": "editMessageText",
+          "messageType": "message",
+          "chatId": "={{ $('Parse Decision Callback').first().json.managerChatId }}",
+          "messageId": "={{ $('Check Decision Result').first().json.lead.manager_message_id ?? $('Parse Decision Callback').first().json.managerMessageId }}",
+          "text": "={{ '✅ Одобрено\\n\\n' + $('Parse Decision Callback').first().json.managerMessageText }}",
+          "replyMarkup": "none"
+        },
+        "credentials": {
+          "telegramApi": {
+            "id": "tg-bot-cred",
+            "name": "Telegram Bot Lead Intake"
+          }
+        },
+        "webhookId": "06200120-55e4-4dba-9b98-d79530eebba3",
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 2000
+      },
+      {
+        "id": "d02db97e-e403-46ad-99bd-14e96978f5f2",
+        "name": "Has Client Telegram?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          1776,
+          224
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 4
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $('Check Decision Result').first().json.lead.telegram_user_id != null }}",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                },
+                "rightValue": "",
+                "id": "has-client-tg-cond"
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "9edb683f-cede-453f-85f9-f57c2445cdd9",
+        "name": "Format Client Onboarding",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2000,
+          128
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const lead = $('Check Decision Result').first().json.lead ?? {};\nconst escapeHtml = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst name = escapeHtml(lead.contact_name || 'коллега');\nconst proposal = String(lead.draft_proposal || '').trim();\nconst apiKey = escapeHtml(lead.onboarding_api_key || '');\nconst parts = [\n  '<b>Здравствуйте, ' + name + '!</b>',\n  'Ваша заявка на доступ к DocuParse одобрена.'\n];\nif (proposal) parts.push('', escapeHtml(proposal));\nif (apiKey) parts.push('', '<b>Ваш тестовый API-ключ:</b> <code>' + apiKey + '</code>', 'Храните ключ в секрете.');\nreturn [{ json: { chatId: lead.telegram_user_id, text: parts.join('\\n') } }];"
+        }
+      },
+      {
+        "id": "9c7fec45-6d18-429f-bae3-0eb9ce966ffd",
+        "name": "Send Client Onboarding",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          2224,
+          128
+        ],
+        "parameters": {
+          "resource": "message",
+          "operation": "sendMessage",
+          "chatId": "={{ $json.chatId }}",
+          "text": "={{ $json.text }}",
+          "additionalFields": {
+            "appendAttribution": false,
+            "parse_mode": "HTML"
+          }
+        },
+        "credentials": {
+          "telegramApi": {
+            "id": "tg-bot-cred",
+            "name": "Telegram Bot Lead Intake"
+          }
+        },
+        "onError": "continueRegularOutput",
+        "webhookId": "11bc0e5c-7849-4e53-a269-bf20f9357b40",
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 2000
+      },
+      {
+        "id": "9a3286f0-f83c-4a32-9421-cd230cedd660",
+        "name": "No Client Telegram",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          2000,
+          320
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "d024073a-8d7e-4bad-9a1f-5488390202e3",
+        "name": "Edit Manager Card Rejected",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          1552,
+          320
+        ],
+        "parameters": {
+          "resource": "message",
+          "operation": "editMessageText",
+          "messageType": "message",
+          "chatId": "={{ $('Parse Decision Callback').first().json.managerChatId }}",
+          "messageId": "={{ $('Check Decision Result').first().json.lead.manager_message_id ?? $('Parse Decision Callback').first().json.managerMessageId }}",
+          "text": "={{ '❌ Отклонено\\n\\n' + $('Parse Decision Callback').first().json.managerMessageText }}",
+          "replyMarkup": "none"
+        },
+        "credentials": {
+          "telegramApi": {
+            "id": "tg-bot-cred",
+            "name": "Telegram Bot Lead Intake"
+          }
+        },
+        "webhookId": "c9b85537-1482-4e24-a248-dd373d73ea8b",
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 2000
+      },
+      {
+        "id": "6eac047e-7697-425b-aaaa-c4e9764f0fa8",
+        "name": "Stop Conflict Decision",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          1280,
+          288
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "0877ecc7-85b9-416a-bbdd-4c020d03b880",
+        "name": "Ignore Foreign Callback",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          720,
+          512
+        ],
+        "parameters": {}
+      }
+    ],
+    "connections": {
+      "Manager Callback Trigger": {
+        "main": [
+          [
+            {
+              "node": "Parse Decision Callback",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Parse Decision Callback": {
+        "main": [
+          [
+            {
+              "node": "Valid Callback?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Valid Callback?": {
+        "main": [
+          [
+            {
+              "node": "Answer Callback Query",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Ignore Foreign Callback",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Answer Callback Query": {
+        "main": [
+          [
+            {
+              "node": "Send Manager Decision",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Send Manager Decision": {
+        "main": [
+          [
+            {
+              "node": "Check Decision Result",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Check Decision Result": {
+        "main": [
+          [
+            {
+              "node": "Decision Accepted?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Decision Accepted?": {
+        "main": [
+          [
+            {
+              "node": "Is Approve?",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Stop Conflict Decision",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Is Approve?": {
+        "main": [
+          [
+            {
+              "node": "Edit Manager Card Approved",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Edit Manager Card Rejected",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Edit Manager Card Approved": {
+        "main": [
+          [
+            {
+              "node": "Has Client Telegram?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Has Client Telegram?": {
+        "main": [
+          [
+            {
+              "node": "Format Client Onboarding",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "No Client Telegram",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Format Client Onboarding": {
+        "main": [
+          [
+            {
+              "node": "Send Client Onboarding",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "availableInMCP": true
+    },
+    "staticData": null,
+    "meta": {
+      "aiBuilderAssisted": true,
+      "builderVariant": "mcp"
+    },
+    "nodeGroups": [
+      {
+        "id": "eb7a7acf-a604-4729-ac7f-e31a541021d0",
+        "name": "Decision Intake",
+        "nodeIds": [
+          "0e3ba1e5-de2b-47e4-aec8-c5cd2dd7b4cd",
+          "07936fa5-9daf-478b-aade-17731d205dca",
+          "deb02031-569e-4fdf-8713-cbed3ef64f28",
+          "0877ecc7-85b9-416a-bbdd-4c020d03b880"
+        ],
+        "description": "Разбор callback_data (approve/reject + lead_id), ответ Telegram на callback query, отсев чужих callback."
+      },
+      {
+        "id": "06e8d5e6-4961-42af-9f0b-a00dcc8149b2",
+        "name": "Backend Decision",
+        "nodeIds": [
+          "af19bd98-8057-4886-92fe-4ed669ff5751",
+          "07fa4d40-4a06-4a61-a457-fbd2712f0d4b",
+          "bb0288d0-09d7-463d-bc33-6896a5fa1f80"
+        ],
+        "description": "POST /decision в FastAPI; 409 (повторный клик) останавливает ветку без правки карточки."
+      },
+      {
+        "id": "b4adbb7c-46bb-472d-b2b5-a1e836a11cfc",
+        "name": "Approve Onboarding",
+        "nodeIds": [
+          "eaafa1f2-f4dc-4c7b-ac9e-ac9329c23e9d",
+          "d02db97e-e403-46ad-99bd-14e96978f5f2",
+          "9edb683f-cede-453f-85f9-f57c2445cdd9",
+          "9c7fec45-6d18-429f-bae3-0eb9ce966ffd",
+          "9a3286f0-f83c-4a32-9421-cd230cedd660"
+        ],
+        "description": "Карточка менеджера без кнопок со статусом, приветствие клиенту с КП и тестовым API-ключом."
+      },
+      {
+        "id": "ae1fdda2-f57e-4996-b22f-a22acae7143e",
+        "name": "Rejection Outcome",
+        "nodeIds": [
+          "d024073a-8d7e-4bad-9a1f-5488390202e3"
+        ],
+        "description": "Карточка менеджера без кнопок со статусом ❌ Отклонено."
+      }
+    ],
+    "pinData": null,
+    "versionId": "2da7a42d-e9b6-40df-a431-ce11cc4a270a",
+    "activeVersionId": "2da7a42d-e9b6-40df-a431-ce11cc4a270a",
+    "versionCounter": 3,
+    "triggerCount": 1,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-30T09:17:50.107Z",
+        "createdAt": "2026-12-30T09:17:50.107Z",
+        "role": "workflow:owner",
+        "workflowId": "WjXelSRIb7oO6xVu",
+        "projectId": "62faerOyqtgVnCuX",
+        "project": {
+          "updatedAt": "2026-12-27T04:40:30.636Z",
+          "createdAt": "2026-12-26T14:58:28.271Z",
+          "id": "62faerOyqtgVnCuX",
+          "name": "Alexey Zakharov <zangular@yandex.ru>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "80ec99f2-04de-4d2a-b173-6226b7df7950"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": "Updated Edit Manager Card Approved, Send Client Onboarding, Edit Manager Card R…",
+      "description": "Updated nodes: Edit Manager Card Approved, Send Client Onboarding, Edit Manager Card Rejected"
+    }
+  }
+]
