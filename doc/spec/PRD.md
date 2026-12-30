@@ -20,9 +20,9 @@
 1. **n8n (Orchestrator):** Ядро бизнес-логики и интеграций. Управляет потоками данных, вызывает внешние API, выполняет кастомную логику в Code nodes и взаимодействует с менеджером.
 2. **Backend API (FastAPI + Python):** REST API сервис, выступающий источником истины (Source of Truth). Отвечает за валидацию схем (Pydantic), хранение данных в БД, идемпотентность операций и управление статусами лидов.
 3. **Database (PostgreSQL):** Хранение профилей компаний, лидов, истории скоринга и логов статусов.
-4. **Telegram Bot (Client & Manager UI):**
-   - _Клиентский режим:_ Приём входящих заявок от потенциальных клиентов: бот на `aiogram v3` (FSM-диалог, отправка заявки в n8n webhook) — см. ADR-002.
-   - _Режим менеджера:_ Отправка карточек обогащённых лидов с inline-кнопками (`Approve` / `Reject`) для подтверждения онбординга.
+4. **Telegram-боты (Client & Manager UI):**
+   - _Клиентский бот_ (`TELEGRAM_BOT_TOKEN`): приём входящих заявок от потенциальных клиентов — long polling, бот на `aiogram v3` (FSM-диалог, отправка заявки в n8n webhook) — см. ADR-002.
+   - _Менеджерский бот_ (`TELEGRAM_MANAGER_BOT_TOKEN`): карточки обогащённых лидов с inline-кнопками (`Approve` / `Reject`) и Telegram Trigger в n8n — см. ADR-012. Отдельный бот нужен потому, что Telegram доставляет обновления одному боту только одним способом: webhook (Telegram Trigger) и long polling (aiogram) взаимоисключающие.
 5. **LLM Provider (OpenRouter):** Анализ данных компании, скоринг по явной rubric (оценка от 1 до 100 с обоснованием — ADR-011) и генерация персонализированного коммерческого предложения (КП).
 
 ### Топология окружений
@@ -164,4 +164,4 @@ lead_intake/
 - N8N_ENCRYPTION_KEY — ключ шифрования credentials в n8n (обязателен для переносимости на VPS)
 - N8N_BASIC_AUTH_ACTIVE, N8N_BASIC_AUTH_USER, N8N_BASIC_AUTH_PASSWORD
 - OPENROUTER_API_KEY, OPENROUTER_MODEL
-- TELEGRAM_BOT_TOKEN, TELEGRAM_MANAGER_CHAT_ID, TELEGRAM_ALERTS_CHAT_ID
+- TELEGRAM_BOT_TOKEN, TELEGRAM_MANAGER_BOT_TOKEN, TELEGRAM_MANAGER_CHAT_ID, TELEGRAM_ALERTS_CHAT_ID

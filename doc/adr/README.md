@@ -20,3 +20,4 @@
 | 0009 | Топология окружений — Docker + нативный uv в dev                 | Accepted |
 | 0010 | Авторизация n8n → FastAPI — статический `X-API-Key`              | Accepted |
 | 0011 | LLM-скоринг по явной rubric + `rationale` в ответе              | Accepted |
+| 0012 | Manager-флоу — отдельный Telegram-бот                           | Accepted |
