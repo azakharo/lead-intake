@@ -1,6 +1,6 @@
 [
   {
-    "updatedAt": "2026-12-30T11:07:12.137Z",
+    "updatedAt": "2026-12-30T11:19:34.001Z",
     "createdAt": "2026-12-29T07:39:16.599Z",
     "id": "6R9fn7zaNAmpqWPn",
     "name": "Lead Intake & Scoring",
@@ -832,7 +832,8 @@
     "settings": {
       "executionOrder": "v1",
       "availableInMCP": true,
-      "binaryMode": "separate"
+      "binaryMode": "separate",
+      "errorWorkflow": "KMkn1QWaNbV6Bp7t"
     },
     "staticData": null,
     "meta": {
@@ -902,7 +903,7 @@
     "pinData": {},
     "versionId": "8d73f5a3-0e55-4ab7-a562-006f920d2595",
     "activeVersionId": "8d73f5a3-0e55-4ab7-a562-006f920d2595",
-    "versionCounter": 6,
+    "versionCounter": 7,
     "triggerCount": 1,
     "sourceWorkflowId": null,
     "tags": [],

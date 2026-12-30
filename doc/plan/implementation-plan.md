@@ -77,12 +77,12 @@
 
 ## Этап 6. n8n Workflow 3 — Global Error Handler
 
-- [ ] Error Trigger (ADR-0008)
-- [ ] Code Node: workflow, упавшая нода, текст ошибки, execution URL
-- [ ] Алерт в `TELEGRAM_ALERTS_CHAT_ID`
-- [ ] Экспорт JSON в `n8n/workflows/`
+- [x] Error Trigger (ADR-0008)
+- [x] Code Node: workflow, упавшая нода, текст ошибки, execution URL
+- [x] Алерт в `TELEGRAM_ALERTS_CHAT_ID`
+- [x] Экспорт JSON в `n8n/workflows/`
 
-**Проверка:** искусственное падение (недоступный OpenRouter) → алерт приходит.
+**Проверка:** искусственное падение (недоступный OpenRouter) → алерт приходит. — **Выполнено 30.12.2026:** workflow `Global Error Handler` (id `KMkn1QWaNbV6Bp7t`, 3 ноды: `Error Trigger` → `Format Error Alert` → `Send Alert`, опубликован). Code-нода формирует HTML-отчёт: workflow (name + id), упавшая нода, текст ошибки, описание (если есть), время (Luxon), execution URL и ID; значения экранированы, длинные поля обрезаны. `Send Alert` отправляет сообщение в `TELEGRAM_ALERTS_CHAT_ID` через credential `Telegram Manager Bot` (per-node retry: 3 попытки, 2 с). В настройках W1 и W2 прописан `errorWorkflow=KMkn1QWaNbV6Bp7t` (оба переопубликованы). В локальном `.env` заполнен `TELEGRAM_ALERTS_CHAT_ID=691581787` (чат разработчика), контейнер n8n пересоздан. Проверка: временный webhook-workflow с нодой, бросающей `TEMP error-handler test: simulated OpenRouter outage` (имитация падения OpenRouter) → production execution 32 завершился ошибкой → error-workflow execution 33 успешен, `Send Alert` вернул `ok:true`, алерт с полями пришёл в Telegram (message_id 20, бот `@azakharo_bot`); временные workflow архивированы. Экспорт: `n8n/workflows/03-global-error-handler.json`; `01-lead-intake-scoring.json` и `02-manager-decision.json` переэкспортированы с `errorWorkflow`.
 
 ## Этап 7. Production-топология
 

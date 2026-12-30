@@ -1,0 +1,134 @@
+[
+  {
+    "updatedAt": "2026-12-30T11:21:43.008Z",
+    "createdAt": "2026-12-30T11:19:12.909Z",
+    "id": "KMkn1QWaNbV6Bp7t",
+    "name": "Global Error Handler",
+    "description": "Workflow 3: глобальный обработчик ошибок — Error Trigger ловит падения Workflow 1 и 2, формирует отчёт (workflow, нода, текст ошибки, execution URL) и шлёт алерт в Telegram-чат разработчика (ADR-0008).",
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+      {
+        "id": "e2b79ac5-644e-42ed-ae12-9db884f5a690",
+        "name": "Error Trigger",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeVersion": 1,
+        "position": [
+          0,
+          0
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "7f37ea64-f97d-4fdb-b25b-cd24b88d6ca6",
+        "name": "Format Error Alert",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          224,
+          0
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const payload = $input.first().json ?? {};\nconst execution = payload.execution ?? {};\nconst workflow = payload.workflow ?? {};\nconst error = execution.error ?? {};\nconst esc = (value) => String(value ?? '')\n  .replace(/&/g, '&amp;')\n  .replace(/</g, '&lt;')\n  .replace(/>/g, '&gt;');\nconst limit = (value, max) => {\n  const text = String(value ?? '').trim();\n  return text.length > max ? text.slice(0, max) + '…' : text;\n};\nconst url = execution.url || '';\nconst workflowName = workflow.name || 'неизвестный workflow';\nconst workflowId = workflow.id || '';\nconst failedNode = execution.lastNodeExecuted || 'неизвестная нода';\nconst message = limit(error.message || 'нет текста ошибки', 1200);\nconst description = limit(error.description || '', 400);\nconst timestamp = error.timestamp\n  ? DateTime.fromMillis(Number(error.timestamp)).toFormat('yyyy-MM-dd HH:mm:ss ZZZZ')\n  : DateTime.now().toFormat('yyyy-MM-dd HH:mm:ss ZZZZ');\nconst lines = [\n  '🚨 <b>Ошибка workflow</b>',\n  '',\n  '<b>Workflow:</b> ' + esc(workflowName) + (workflowId ? ' (' + esc(workflowId) + ')' : ''),\n  '<b>Упавшая нода:</b> ' + esc(failedNode),\n  '<b>Ошибка:</b> ' + esc(message)\n];\nif (description) lines.push('<b>Описание:</b> ' + esc(description));\nlines.push('<b>Время:</b> ' + esc(timestamp));\nlines.push('<b>Execution:</b> ' + (url ? esc(url) : 'нет URL'));\nif (execution.id) lines.push('<b>Execution ID:</b> ' + esc(execution.id));\nreturn [{ json: { alertText: lines.join(String.fromCharCode(10)) } }];"
+        }
+      },
+      {
+        "id": "e4edfda9-9d1a-4b05-852e-2a947d7bc5a5",
+        "name": "Send Alert",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          448,
+          0
+        ],
+        "parameters": {
+          "resource": "message",
+          "operation": "sendMessage",
+          "chatId": "={{ $env.TELEGRAM_ALERTS_CHAT_ID }}",
+          "text": "={{ $json.alertText }}",
+          "additionalFields": {
+            "appendAttribution": false,
+            "parse_mode": "HTML"
+          }
+        },
+        "credentials": {
+          "telegramApi": {
+            "id": "JmKTHGvpFKAh9zdJ",
+            "name": "Telegram Manager Bot"
+          }
+        },
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 2000,
+        "webhookId": "84fb5038-9050-4d90-a00d-21bda28875b4"
+      }
+    ],
+    "connections": {
+      "Error Trigger": {
+        "main": [
+          [
+            {
+              "node": "Format Error Alert",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Format Error Alert": {
+        "main": [
+          [
+            {
+              "node": "Send Alert",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "availableInMCP": true
+    },
+    "staticData": null,
+    "meta": {
+      "aiBuilderAssisted": true,
+      "builderVariant": "mcp"
+    },
+    "nodeGroups": [],
+    "pinData": null,
+    "versionId": "d892c865-ba6a-4ce2-8655-d768753c89b0",
+    "activeVersionId": "d892c865-ba6a-4ce2-8655-d768753c89b0",
+    "versionCounter": 4,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-30T11:19:12.913Z",
+        "createdAt": "2026-12-30T11:19:12.913Z",
+        "role": "workflow:owner",
+        "workflowId": "KMkn1QWaNbV6Bp7t",
+        "projectId": "62faerOyqtgVnCuX",
+        "project": {
+          "updatedAt": "2026-12-27T04:40:30.636Z",
+          "createdAt": "2026-12-26T14:58:28.271Z",
+          "id": "62faerOyqtgVnCuX",
+          "name": "Alexey Zakharov <zangular@yandex.ru>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "80ec99f2-04de-4d2a-b173-6226b7df7950"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": "Fix alert newline",
+      "description": "Use String.fromCharCode(10) for newline join in Code node."
+    }
+  }
+]

@@ -1,6 +1,6 @@
 [
   {
-    "updatedAt": "2026-12-30T11:07:12.353Z",
+    "updatedAt": "2026-12-30T11:19:30.412Z",
     "createdAt": "2026-12-30T09:17:50.098Z",
     "id": "WjXelSRIb7oO6xVu",
     "name": "Manager Decision & Onboarding",
@@ -548,7 +548,8 @@
     },
     "settings": {
       "executionOrder": "v1",
-      "availableInMCP": true
+      "availableInMCP": true,
+      "errorWorkflow": "KMkn1QWaNbV6Bp7t"
     },
     "staticData": null,
     "meta": {
@@ -601,7 +602,7 @@
     "pinData": null,
     "versionId": "49fab648-6a71-4b2a-8d2a-199aa17e39f8",
     "activeVersionId": "49fab648-6a71-4b2a-8d2a-199aa17e39f8",
-    "versionCounter": 4,
+    "versionCounter": 5,
     "triggerCount": 1,
     "sourceWorkflowId": null,
     "tags": [],
