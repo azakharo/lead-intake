@@ -1,293 +1,21 @@
 [
   {
+    "updatedAt": "2026-12-30T11:07:12.137Z",
+    "createdAt": "2026-12-29T07:39:16.599Z",
     "id": "6R9fn7zaNAmpqWPn",
     "name": "Lead Intake & Scoring",
+    "description": "Workflow 1: принимает заявки через webhook, валидирует и отсеивает публичные email, обогащает данными сайта, скорит через OpenRouter по rubric ADR-0011 и отправляет карточку менеджеру с inline-кнопками.",
     "active": true,
     "isArchived": false,
-    "versionId": "bf8d1503-eacd-4e09-9805-982b3fca7c0c",
-    "activeVersionId": "bf8d1503-eacd-4e09-9805-982b3fca7c0c",
-    "triggerCount": 1,
-    "nodeCount": 24,
-    "createdAt": "2026-12-29T07:39:16.599Z",
-    "updatedAt": "2026-12-29T13:23:24.431Z",
-    "settings": {
-      "executionOrder": "v1",
-      "availableInMCP": true,
-      "binaryMode": "separate"
-    },
-    "tags": [],
-    "parentFolderId": null,
-    "description": "Workflow 1: принимает заявки через webhook, валидирует и отсеивает публичные email, обогащает данными сайта, скорит через OpenRouter по rubric ADR-0011 и отправляет карточку менеджеру с inline-кнопками.",
-    "scopes": [
-      "execution:delete",
-      "execution:list",
-      "execution:read",
-      "execution:reveal",
-      "workflow:create",
-      "workflow:delete",
-      "workflow:disableRedaction",
-      "workflow:enableRedaction",
-      "workflow:execute",
-      "workflow:execute-chat",
-      "workflow:export",
-      "workflow:import",
-      "workflow:list",
-      "workflow:move",
-      "workflow:publish",
-      "workflow:read",
-      "workflow:share",
-      "workflow:unpublish",
-      "workflow:unshare",
-      "workflow:update"
-    ],
-    "canExecute": true,
-    "connections": {
-      "Lead Webhook": {
-        "main": [
-          [
-            {
-              "node": "Normalize and Validate Lead",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Normalize and Validate Lead": {
-        "main": [
-          [
-            {
-              "node": "Lead Is Valid?",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Lead Is Valid?": {
-        "main": [
-          [
-            {
-              "node": "Create Lead",
-              "type": "main",
-              "index": 0
-            }
-          ],
-          [
-            {
-              "node": "Can Persist Rejected Lead?",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Create Lead": {
-        "main": [
-          [
-            {
-              "node": "Is Duplicate?",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Is Duplicate?": {
-        "main": [
-          [
-            {
-              "node": "Stop Duplicate Lead",
-              "type": "main",
-              "index": 0
-            }
-          ],
-          [
-            {
-              "node": "Fetch Company Site",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Fetch Company Site": {
-        "main": [
-          [
-            {
-              "node": "Extract Site Metadata",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Format Manager Card": {
-        "main": [
-          [
-            {
-              "node": "Send Manager Card",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Send Manager Card": {
-        "main": [
-          [
-            {
-              "node": "Save Scoring and Manager Message",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Can Persist Rejected Lead?": {
-        "main": [
-          [
-            {
-              "node": "Create Rejected Auto Lead",
-              "type": "main",
-              "index": 0
-            }
-          ],
-          [
-            {
-              "node": "Has Telegram User (Invalid)?",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Has Telegram User (Rejected)?": {
-        "main": [
-          [
-            {
-              "node": "Send Corporate Email Request",
-              "type": "main",
-              "index": 0
-            }
-          ],
-          [
-            {
-              "node": "Stop Rejected Without Telegram",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Has Telegram User (Invalid)?": {
-        "main": [
-          [
-            {
-              "node": "Send Invalid Lead Reply",
-              "type": "main",
-              "index": 0
-            }
-          ],
-          [
-            {
-              "node": "Stop Invalid Without Telegram",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Extract Site Metadata": {
-        "main": [
-          [
-            {
-              "node": "Score Lead",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Score Lead": {
-        "main": [
-          [
-            {
-              "node": "Scoring Ready",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Scoring Ready": {
-        "main": [
-          [
-            {
-              "node": "Format Manager Card",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "OpenRouter Model": {
-        "ai_languageModel": [
-          [
-            {
-              "node": "Score Lead",
-              "type": "ai_languageModel",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Scoring JSON Fixer": {
-        "ai_languageModel": [
-          [
-            {
-              "node": "Scoring Schema",
-              "type": "ai_languageModel",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Scoring Schema": {
-        "ai_outputParser": [
-          [
-            {
-              "node": "Score Lead",
-              "type": "ai_outputParser",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Create Rejected Auto Lead": {
-        "main": [
-          [
-            {
-              "node": "Has Telegram User (Rejected)?",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      }
-    },
     "nodes": [
       {
         "parameters": {
           "httpMethod": "POST",
           "path": "lead-intake",
-          "responseMode": "onReceived",
           "authentication": "headerAuth",
           "options": {
             "responseCode": {
-              "values": {
-                "responseCode": 200
-              }
+              "values": {}
             },
             "responseData": "{\"status\":\"accepted\"}"
           }
@@ -523,8 +251,8 @@
         "webhookId": "5d0aca4e-279e-49c7-a4fa-a64d6197471b",
         "credentials": {
           "telegramApi": {
-            "id": "tg-bot-cred",
-            "name": "Telegram Bot Lead Intake"
+            "id": "JmKTHGvpFKAh9zdJ",
+            "name": "Telegram Manager Bot"
           }
         }
       },
@@ -673,13 +401,13 @@
           480
         ],
         "webhookId": "c0ff38c0-2592-4648-9489-f8c26cb3baa3",
-        "onError": "continueRegularOutput",
         "credentials": {
           "telegramApi": {
             "id": "tg-bot-cred",
             "name": "Telegram Bot Lead Intake"
           }
-        }
+        },
+        "onError": "continueRegularOutput"
       },
       {
         "parameters": {},
@@ -742,13 +470,13 @@
           672
         ],
         "webhookId": "77c80fa6-eb27-4bd2-9835-1963dddd9ad7",
-        "onError": "continueRegularOutput",
         "credentials": {
           "telegramApi": {
             "id": "tg-bot-cred",
             "name": "Telegram Bot Lead Intake"
           }
-        }
+        },
+        "onError": "continueRegularOutput"
       },
       {
         "parameters": {},
@@ -762,6 +490,19 @@
         ]
       },
       {
+        "parameters": {
+          "promptType": "define",
+          "text": "={{ 'Заявка клиента:\\n' + 'Контактное лицо: ' + $('Normalize and Validate Lead').first().json.contact_name + '\\nРабочий email: ' + $('Normalize and Validate Lead').first().json.email + '\\nКомпания: ' + $('Normalize and Validate Lead').first().json.company_name + '\\nДомен: ' + $('Normalize and Validate Lead').first().json.company_domain + '\\nЗадача: ' + $('Normalize and Validate Lead').first().json.raw_request + '\\nДанные с сайта компании (вспомогательный контекст, может быть пустым): ' + JSON.stringify($('Extract Site Metadata').first().json.enrichment_data) }}",
+          "hasOutputParser": true,
+          "messages": {
+            "messageValues": [
+              {
+                "message": "Ты — эксперт по оценке B2B-лидов для DocuParse: API для автоматического распознавания первичных документов (счета, акты, накладные) с загрузкой результатов в учётные системы.\nОцени заявку по явной rubric из четырёх критериев:\n1. fit — есть ли у компании регулярный поток первичных документов;\n2. объём — заявленное количество документов в месяц;\n3. индустрия — бухгалтерский аутсорсинг, логистика, оптовый ритейл, производство ценятся выше;\n4. зрелость запроса — конкретика задачи, типов документов, объёма и сроков.\nФормат ответа — строго один валидный JSON-объект с полями: score (целое 1-100), industry, summary (краткая суть задачи), rationale (обоснование оценки на русском по всем четырём критериям), draft_proposal (черновик приветственного письма клиенту на русском с рекомендацией тарифа под заявленный объём).\nТолько JSON. Без prose, без markdown-обёрток, без пояснений до или после JSON."
+              }
+            ]
+          },
+          "batching": {}
+        },
         "id": "b6cf62da-da7e-4e14-9f06-fc436d392406",
         "name": "Score Lead",
         "type": "@n8n/n8n-nodes-langchain.chainLlm",
@@ -770,30 +511,9 @@
           1792,
           192
         ],
-        "parameters": {
-          "promptType": "define",
-          "text": "={{ 'Заявка клиента:\\n' + 'Контактное лицо: ' + $('Normalize and Validate Lead').first().json.contact_name + '\\nРабочий email: ' + $('Normalize and Validate Lead').first().json.email + '\\nКомпания: ' + $('Normalize and Validate Lead').first().json.company_name + '\\nДомен: ' + $('Normalize and Validate Lead').first().json.company_domain + '\\nЗадача: ' + $('Normalize and Validate Lead').first().json.raw_request + '\\nДанные с сайта компании (вспомогательный контекст, может быть пустым): ' + JSON.stringify($('Extract Site Metadata').first().json.enrichment_data) }}",
-          "hasOutputParser": true,
-          "messages": {
-            "messageValues": [
-              {
-                "type": "SystemMessagePromptTemplate",
-                "message": "Ты — эксперт по оценке B2B-лидов для DocuParse: API для автоматического распознавания первичных документов (счета, акты, накладные) с загрузкой результатов в учётные системы.\nОцени заявку по явной rubric из четырёх критериев:\n1. fit — есть ли у компании регулярный поток первичных документов;\n2. объём — заявленное количество документов в месяц;\n3. индустрия — бухгалтерский аутсорсинг, логистика, оптовый ритейл, производство ценятся выше;\n4. зрелость запроса — конкретика задачи, типов документов, объёма и сроков.\nФормат ответа — строго один валидный JSON-объект с полями: score (целое 1-100), industry, summary (краткая суть задачи), rationale (обоснование оценки на русском по всем четырём критериям), draft_proposal (черновик приветственного письма клиенту на русском с рекомендацией тарифа под заявленный объём).\nТолько JSON. Без prose, без markdown-обёрток, без пояснений до или после JSON."
-              }
-            ]
-          }
-        },
         "notes": "Basic LLM Chain: rubric ADR-0011. Structured output через sub-node Scoring Schema, retry при невалидном JSON — autoFix."
       },
       {
-        "id": "a2f620c4-79bd-4d5c-9640-439d49a2ff88",
-        "name": "OpenRouter Model",
-        "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
-        "typeVersion": 1,
-        "position": [
-          1696,
-          400
-        ],
         "parameters": {
           "model": "={{ $env.OPENROUTER_MODEL || 'deepseek/deepseek-v4.1-flash-1214' }}",
           "options": {
@@ -802,23 +522,23 @@
             "maxRetries": 3
           }
         },
-        "notes": "Модель из $env.OPENROUTER_MODEL. per-node retry (maxRetries) — ADR-0008.",
+        "id": "a2f620c4-79bd-4d5c-9640-439d49a2ff88",
+        "name": "OpenRouter Model",
+        "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+        "typeVersion": 1,
+        "position": [
+          1696,
+          400
+        ],
         "credentials": {
           "openRouterApi": {
             "id": "cDY0p3QdmLM3doyz",
             "name": "OpenRouter account"
           }
-        }
+        },
+        "notes": "Модель из $env.OPENROUTER_MODEL. per-node retry (maxRetries) — ADR-0008."
       },
       {
-        "id": "0947bc54-1929-47f2-b2d0-1447cca7ee80",
-        "name": "Scoring JSON Fixer",
-        "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
-        "typeVersion": 1,
-        "position": [
-          2048,
-          560
-        ],
         "parameters": {
           "model": "={{ $env.OPENROUTER_MODEL || 'deepseek/deepseek-v4.1-flash-1214' }}",
           "options": {
@@ -827,15 +547,28 @@
             "maxRetries": 3
           }
         },
-        "notes": "Fixer-модель для autoFix повторов structured output parser; temperature 0.",
+        "id": "0947bc54-1929-47f2-b2d0-1447cca7ee80",
+        "name": "Scoring JSON Fixer",
+        "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+        "typeVersion": 1,
+        "position": [
+          2048,
+          560
+        ],
         "credentials": {
           "openRouterApi": {
             "id": "cDY0p3QdmLM3doyz",
             "name": "OpenRouter account"
           }
-        }
+        },
+        "notes": "Fixer-модель для autoFix повторов structured output parser; temperature 0."
       },
       {
+        "parameters": {
+          "schemaType": "manual",
+          "inputSchema": "{\"type\":\"object\",\"properties\":{\"score\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":100},\"industry\":{\"type\":\"string\"},\"summary\":{\"type\":\"string\"},\"rationale\":{\"type\":\"string\"},\"draft_proposal\":{\"type\":\"string\"}},\"required\":[\"score\",\"industry\",\"summary\",\"rationale\",\"draft_proposal\"]}",
+          "autoFix": true
+        },
         "id": "37ad4149-668d-42c1-95c8-aec88cf4cee2",
         "name": "Scoring Schema",
         "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
@@ -844,14 +577,12 @@
           1920,
           400
         ],
-        "parameters": {
-          "schemaType": "manual",
-          "inputSchema": "{\"type\":\"object\",\"properties\":{\"score\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":100},\"industry\":{\"type\":\"string\"},\"summary\":{\"type\":\"string\"},\"rationale\":{\"type\":\"string\"},\"draft_proposal\":{\"type\":\"string\"}},\"required\":[\"score\",\"industry\",\"summary\",\"rationale\",\"draft_proposal\"]}",
-          "autoFix": true
-        },
         "notes": "JSON Schema: score 1-100 + required поля (ADR-0006/0011). autoFix повторяет запрос при невалидном JSON."
       },
       {
+        "parameters": {
+          "jsCode": "const raw = $('Score Lead').first().json;\nlet ai = raw.output ?? raw;\nif (typeof ai === 'string') {\n  try {\n    ai = JSON.parse(ai);\n  } catch (err) {\n    throw new Error('Scoring output is not valid JSON: ' + (err && err.message ? err.message : err));\n  }\n}\nconst missing = ['score', 'industry', 'summary', 'rationale', 'draft_proposal'].filter((f) => ai[f] === undefined || ai[f] === null);\nif (missing.length) {\n  throw new Error('Scoring output missing fields: ' + missing.join(', '));\n}\nreturn [{ json: { score: ai.score, industry: ai.industry, summary: ai.summary, rationale: ai.rationale, draft_proposal: ai.draft_proposal } }];"
+        },
         "id": "882e3cb5-963f-40fd-a700-4d0cca7dcb3f",
         "name": "Scoring Ready",
         "type": "n8n-nodes-base.code",
@@ -860,80 +591,344 @@
           2240,
           96
         ],
-        "parameters": {
-          "mode": "runOnceForAllItems",
-          "language": "javaScript",
-          "jsCode": "const raw = $('Score Lead').first().json;\nlet ai = raw.output ?? raw;\nif (typeof ai === 'string') {\n  try {\n    ai = JSON.parse(ai);\n  } catch (err) {\n    throw new Error('Scoring output is not valid JSON: ' + (err && err.message ? err.message : err));\n  }\n}\nconst missing = ['score', 'industry', 'summary', 'rationale', 'draft_proposal'].filter((f) => ai[f] === undefined || ai[f] === null);\nif (missing.length) {\n  throw new Error('Scoring output missing fields: ' + missing.join(', '));\n}\nreturn [{ json: { score: ai.score, industry: ai.industry, summary: ai.summary, rationale: ai.rationale, draft_proposal: ai.draft_proposal } }];"
-        },
         "notes": "Нормализует вывод chain (output ?? raw JSON) в плоские поля для карточки менеджера и PATCH."
       }
     ],
+    "connections": {
+      "Lead Webhook": {
+        "main": [
+          [
+            {
+              "node": "Normalize and Validate Lead",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Normalize and Validate Lead": {
+        "main": [
+          [
+            {
+              "node": "Lead Is Valid?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Lead Is Valid?": {
+        "main": [
+          [
+            {
+              "node": "Create Lead",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Can Persist Rejected Lead?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Create Lead": {
+        "main": [
+          [
+            {
+              "node": "Is Duplicate?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Is Duplicate?": {
+        "main": [
+          [
+            {
+              "node": "Stop Duplicate Lead",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Fetch Company Site",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Fetch Company Site": {
+        "main": [
+          [
+            {
+              "node": "Extract Site Metadata",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Format Manager Card": {
+        "main": [
+          [
+            {
+              "node": "Send Manager Card",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Send Manager Card": {
+        "main": [
+          [
+            {
+              "node": "Save Scoring and Manager Message",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Can Persist Rejected Lead?": {
+        "main": [
+          [
+            {
+              "node": "Create Rejected Auto Lead",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Has Telegram User (Invalid)?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Has Telegram User (Rejected)?": {
+        "main": [
+          [
+            {
+              "node": "Send Corporate Email Request",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Stop Rejected Without Telegram",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Has Telegram User (Invalid)?": {
+        "main": [
+          [
+            {
+              "node": "Send Invalid Lead Reply",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Stop Invalid Without Telegram",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Extract Site Metadata": {
+        "main": [
+          [
+            {
+              "node": "Score Lead",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Score Lead": {
+        "main": [
+          [
+            {
+              "node": "Scoring Ready",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Scoring Ready": {
+        "main": [
+          [
+            {
+              "node": "Format Manager Card",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "OpenRouter Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Score Lead",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Scoring JSON Fixer": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Scoring Schema",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Scoring Schema": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "Score Lead",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Create Rejected Auto Lead": {
+        "main": [
+          [
+            {
+              "node": "Has Telegram User (Rejected)?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "availableInMCP": true,
+      "binaryMode": "separate"
+    },
+    "staticData": null,
+    "meta": {
+      "aiBuilderAssisted": true,
+      "builderVariant": "mcp"
+    },
     "nodeGroups": [
       {
         "id": "1dfc5ec6-5f21-4d18-bb78-a7a250506c9d",
         "name": "Validate Input",
-        "nodeNames": [
-          "Normalize and Validate Lead",
-          "Lead Is Valid?"
+        "nodeIds": [
+          "cba6a01f-e4c4-4fca-ba35-27a83ac51456",
+          "b64f5b50-f97c-4df9-98da-6756dab03c52"
         ],
         "description": "Нормализация полей (trim, lowercase email), проверка публичных доменов и обязательных полей — ADR-0003."
       },
       {
         "id": "949f2b9d-1295-4c03-bf95-761d0c10c06d",
         "name": "Dedup & Enrichment",
-        "nodeNames": [
-          "Create Lead",
-          "Is Duplicate?",
-          "Stop Duplicate Lead",
-          "Fetch Company Site",
-          "Extract Site Metadata"
+        "nodeIds": [
+          "7b3dbf4c-206f-4bd8-b372-fcc982f93f6d",
+          "dfe2cc23-bd25-4d05-b4e0-7e131ec4294a",
+          "978dc1f7-97f1-4688-8015-d6448dcbc851",
+          "18a6d1c3-bdf5-45b5-b868-4f98542dd935",
+          "52c3da8d-8d57-4cc5-9260-f6dcb7bdbaca"
         ],
         "description": "POST лида в FastAPI, проверка дубля и парсинг title/meta description сайта (fail-soft)."
       },
       {
         "id": "f2ada2dd-c41d-44bd-b4fe-638f1c2e4e93",
         "name": "AI Scoring",
-        "nodeNames": [
-          "Score Lead",
-          "OpenRouter Model",
-          "Scoring Schema",
-          "Scoring JSON Fixer",
-          "Scoring Ready"
+        "nodeIds": [
+          "b6cf62da-da7e-4e14-9f06-fc436d392406",
+          "a2f620c4-79bd-4d5c-9640-439d49a2ff88",
+          "37ad4149-668d-42c1-95c8-aec88cf4cee2",
+          "0947bc54-1929-47f2-b2d0-1447cca7ee80",
+          "882e3cb5-963f-40fd-a700-4d0cca7dcb3f"
         ],
         "description": "OpenRouter Chat Model + structured output parser с autoFix: rubric ADR-0011, schema score 1-100."
       },
       {
         "id": "9f7896ac-54b6-4823-987e-6608c07f3c67",
         "name": "Rejection Branch",
-        "nodeNames": [
-          "Can Persist Rejected Lead?",
-          "Create Rejected Auto Lead",
-          "Has Telegram User (Rejected)?",
-          "Send Corporate Email Request",
-          "Stop Rejected Without Telegram",
-          "Has Telegram User (Invalid)?",
-          "Send Invalid Lead Reply",
-          "Stop Invalid Without Telegram"
+        "nodeIds": [
+          "9371ce58-14c5-4643-ba7f-d96de130b48e",
+          "f428b237-32d4-4de4-80fb-9df51088bb8c",
+          "7aa2ee73-f94d-4f48-9c92-84b4e096c9c4",
+          "ae244c5f-e166-4bcc-9405-dd47580118b6",
+          "94a75774-45a0-46d4-a601-317792c63ea3",
+          "dadd2c41-1f26-45e0-85ac-b53e38937585",
+          "49d6f28a-5952-472d-b591-985964fd7c9b",
+          "c773236c-f368-42da-8ae3-0e2e460ee2d1"
         ],
         "description": "rejected_auto в БД и вежливый ответ клиенту; дубль rejected-лида тоже получает ответ (ADR-0003)."
       },
       {
         "id": "3cbf977e-86fd-4b5e-b363-80b968f3e315",
         "name": "Manager Approval",
-        "nodeNames": [
-          "Format Manager Card",
-          "Send Manager Card",
-          "Save Scoring and Manager Message"
+        "nodeIds": [
+          "8eebd636-c041-44ae-acaa-ce487c8c5113",
+          "2c345ded-6802-4d65-9943-f1827517fd11",
+          "ede5a6d2-d4c0-42fc-aa03-d36ad1e09134"
         ],
         "description": "Карточка лида со score и rationale, отправка менеджеру и сохранение message_id."
       }
     ],
-    "activeVersion": {
-      "sameAsDraft": true
-    },
-    "meta": {
-      "aiBuilderAssisted": true,
-      "builderVariant": "mcp"
+    "pinData": {},
+    "versionId": "8d73f5a3-0e55-4ab7-a562-006f920d2595",
+    "activeVersionId": "8d73f5a3-0e55-4ab7-a562-006f920d2595",
+    "versionCounter": 6,
+    "triggerCount": 1,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-29T07:39:16.610Z",
+        "createdAt": "2026-12-29T07:39:16.610Z",
+        "role": "workflow:owner",
+        "workflowId": "6R9fn7zaNAmpqWPn",
+        "projectId": "62faerOyqtgVnCuX",
+        "project": {
+          "updatedAt": "2026-12-27T04:40:30.636Z",
+          "createdAt": "2026-12-26T14:58:28.271Z",
+          "id": "62faerOyqtgVnCuX",
+          "name": "Alexey Zakharov <zangular@yandex.ru>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "80ec99f2-04de-4d2a-b173-6226b7df7950"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": "Manager card via manager bot",
+      "description": "Send Manager Card switched to credential Telegram Manager Bot (ADR-0012): webhook Telegram Trigger and aiogram long polling cannot share one bot token. Client-facing nodes stay on the client bot."
     }
   }
 ]

@@ -1,6 +1,6 @@
 [
   {
-    "updatedAt": "2026-12-30T09:27:19.085Z",
+    "updatedAt": "2026-12-30T11:07:12.353Z",
     "createdAt": "2026-12-30T09:17:50.098Z",
     "id": "WjXelSRIb7oO6xVu",
     "name": "Manager Decision & Onboarding",
@@ -24,8 +24,8 @@
         },
         "credentials": {
           "telegramApi": {
-            "id": "tg-bot-cred",
-            "name": "Telegram Bot Lead Intake"
+            "id": "JmKTHGvpFKAh9zdJ",
+            "name": "Telegram Manager Bot"
           }
         },
         "webhookId": "21bd8c7e-23f9-42e1-a5ea-f101076b893b"
@@ -96,8 +96,8 @@
         },
         "credentials": {
           "telegramApi": {
-            "id": "tg-bot-cred",
-            "name": "Telegram Bot Lead Intake"
+            "id": "JmKTHGvpFKAh9zdJ",
+            "name": "Telegram Manager Bot"
           }
         },
         "onError": "continueRegularOutput",
@@ -243,8 +243,8 @@
         },
         "credentials": {
           "telegramApi": {
-            "id": "tg-bot-cred",
-            "name": "Telegram Bot Lead Intake"
+            "id": "JmKTHGvpFKAh9zdJ",
+            "name": "Telegram Manager Bot"
           }
         },
         "webhookId": "06200120-55e4-4dba-9b98-d79530eebba3",
@@ -363,8 +363,8 @@
         },
         "credentials": {
           "telegramApi": {
-            "id": "tg-bot-cred",
-            "name": "Telegram Bot Lead Intake"
+            "id": "JmKTHGvpFKAh9zdJ",
+            "name": "Telegram Manager Bot"
           }
         },
         "webhookId": "c9b85537-1482-4e24-a248-dd373d73ea8b",
@@ -599,9 +599,9 @@
       }
     ],
     "pinData": null,
-    "versionId": "2da7a42d-e9b6-40df-a431-ce11cc4a270a",
-    "activeVersionId": "2da7a42d-e9b6-40df-a431-ce11cc4a270a",
-    "versionCounter": 3,
+    "versionId": "49fab648-6a71-4b2a-8d2a-199aa17e39f8",
+    "activeVersionId": "49fab648-6a71-4b2a-8d2a-199aa17e39f8",
+    "versionCounter": 4,
     "triggerCount": 1,
     "sourceWorkflowId": null,
     "tags": [],
@@ -626,8 +626,8 @@
       }
     ],
     "versionMetadata": {
-      "name": "Updated Edit Manager Card Approved, Send Client Onboarding, Edit Manager Card R…",
-      "description": "Updated nodes: Edit Manager Card Approved, Send Client Onboarding, Edit Manager Card Rejected"
+      "name": "Manager nodes via manager bot",
+      "description": "Trigger, Answer Callback Query and both Edit Manager Card nodes switched to credential Telegram Manager Bot (ADR-0012). Send Client Onboarding stays on the client bot credential."
     }
   }
 ]
